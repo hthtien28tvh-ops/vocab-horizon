@@ -1100,6 +1100,28 @@ function getSQL(){
   }
   return sqlPromise;
 }
+function unzstd(b){
+  return (b[0]===0x28 && b[1]===0xB5 && b[2]===0x2F && b[3]===0xFD) ? fzstd.decompress(b) : b;
+}
+function readMediaMap(raw){
+  const map = {};
+  try{
+    const b = unzstd(raw);
+    if(b[0] === 0x7B) return JSON.parse(new TextDecoder().decode(b)); // định dạng cũ
+    let p = 0, n = 0;
+    const num = () => { let v=0, m=1, c; do{ c=b[p++]; v+=(c&127)*m; m*=128; }while(c&128); return v; };
+    while(p < b.length){
+      num(); const end = num() + p;
+      while(p < end){
+        const tag = num();
+        if((tag&7) === 2){ const len = num(); if((tag>>3) === 1) map[n] = new TextDecoder().decode(b.subarray(p, p+len)); p += len; }
+        else num();
+      }
+      n++;
+    }
+  }catch(e){}
+  return map;
+}
 async function extractMediaBlobs(zip, mediaMap, onProgress){
   const entries = Object.entries(mediaMap || {});
   const total = entries.length;
@@ -1114,7 +1136,7 @@ async function extractMediaBlobs(zip, mediaMap, onProgress){
       const zf = zip.files[key];
       if(zf){
         try{
-          const buf = await zf.async('arraybuffer');
+          const buf = unzstd(await zf.async('uint8array'));
           const ext = (filename.split('.').pop() || '').toLowerCase();
           const mime =
             ext==='mp3' ? 'audio/mpeg' : ext==='ogg' ? 'audio/ogg' : ext==='wav' ? 'audio/wav' : ext==='m4a' ? 'audio/mp4' :
@@ -1154,13 +1176,13 @@ function mapNoteToCard(noteId, mid, fields, modelMeta){
     return e >= 0 ? e : idxSafe(...aliases);
   };
 
-  const wordIdx     = idxOf('word','keyword','term','front');
+  const wordIdx     = idxOf('word','keyword','term','front','expression','english','từ vựng','từ');
   const meaningIdx  = idxOf('meaning','short vietnamese','vietnamese',
-                            'definition','translation','back');
-  const phoneticIdx = idxOf('pronunciation','ipa','transcription','phonetic');
-  const ctxEnIdx    = idxExact('context_en','contexten','explanation');
-  const exEnIdx     = idxExact('example_en','exampleen','example');
-  const dictIdx     = idxOf('dictionary','full vietnamese');
+                            'definition','translation','back','nghĩa');
+  const phoneticIdx = idxOf('pronunciation','ipa','transcription','phonetic','phiên âm');
+  const ctxEnIdx    = idxExact('context_en','contexten','definition_en','explanation');
+  const exEnIdx     = idxExact('example_en','exampleen','example','sentence','ví dụ');
+  const dictIdx     = idxOf('dictionary','full vietnamese','extra','notes');
   const numberIdx   = idxOf('number','№','stt','no','order');
   const imageIdx    = idxOf('image','img','picture');
 
@@ -1237,20 +1259,22 @@ function mapNoteToCard(noteId, mid, fields, modelMeta){
     };
   }
 
-  // Basic fallback
-  const frontRaw = fields[0] || '';
-  const backRaw  = fields[1] || '';
+  // Dự phòng cho kiểu thẻ lạ
+  const texts = [];
+  fields.forEach((f, i) => {
+    const t = stripHtml(String(f||'').replace(/\[sound:[^\]]+\]/gi,' ')).replace(/\s+/g,' ').trim();
+    if(t) texts.push({ t, name: names[i] || ('Trường ' + (i+1)), raw: f });
+  });
   return {
     noteId, mid, orderNum: null,
-    word: cleanDisplay(stripHtml(frontRaw)),
-    phonetic: '', hint: '',
-    meaning: cleanDisplay(stripHtml(backRaw)),
-    wordAudioRef: firstSoundRef(frontRaw) || firstSoundRef(backRaw),
+    word: texts[0] ? texts[0].t : '', phonetic: '', hint: '',
+    meaning: texts[1] ? texts[1].t : '',
+    wordAudioRef: fields.map(firstSoundRef).find(Boolean) || null,
     meaningAudioRef: null,
     contextEn: '', exampleEn: '',
     contextAudioRef: null, exampleAudioRef: null,
-    imageRef: firstImgRef(frontRaw) || firstImgRef(backRaw),
-    dictionaryHtml: '',
+    imageRef: fields.map(firstImgRef).find(Boolean) || null,
+    dictionaryHtml: sanitizeDictHtml(texts.slice(2).map(x => '<div><b>' + esc(x.name) + '</b>: ' + x.raw + '</div>').join('')),
   };
 }
 
@@ -1325,7 +1349,7 @@ async function parseApkgFile(file, onProgress){
 
   let mediaMap = {};
   if(zip.files['media']){
-    try{ mediaMap = JSON.parse(await zip.files['media'].async('string')); } catch(e){ mediaMap = {}; }
+    mediaMap = readMediaMap(await zip.files['media'].async('uint8array'));
   }
 
   const SQL = await getSQL();
@@ -3478,7 +3502,7 @@ async function loadSharedDeck(){
     if(!res.ok) return;
     const info = await res.json();
     let seen = null;
-    try{ seen = localStorage.getItem('btv:sharedver2'); }catch(e){}
+    try{ seen = localStorage.getItem('btv:sharedver3'); }catch(e){}
     if(seen === String(info.version) && findLibraryBySourceKey(KEY)) return;
     const chunks = [];
     for(let i=0; i<info.parts.length; i++){
@@ -3494,7 +3518,7 @@ async function loadSharedDeck(){
     state.libraries = [lib, ...state.libraries.filter(l => l.sourceKey !== KEY)];
     await cacheLibrary(lib);
     await applyOverrides(lib);
-    try{ localStorage.setItem('btv:sharedver2', String(info.version)); }catch(e){}
+    try{ localStorage.setItem('btv:sharedver3', String(info.version)); }catch(e){}
     rebuildMerged();
     backToLibrary();
     els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
