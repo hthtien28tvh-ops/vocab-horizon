@@ -1,0 +1,78 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng thẻ cho mọi người</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;max-width:34rem;margin:2rem auto;padding:0 1rem}input,textarea,button{font:inherit;padding:.4rem;box-sizing:border-box}input:not([type=file]),textarea{width:100%}label{display:block;margin:.5rem 0}#msg{position:sticky;bottom:0;background:Canvas;padding:.5rem 0;font-weight:600}</style></head><body>
+<h1>Đăng thẻ cho mọi người</h1>
+<label>Repository (tên-bạn/tên-repo)<input id="repo"></label>
+<label>GitHub token<input id="token" type="password" autocomplete="off"></label>
+<h2>Thêm một thẻ</h2>
+<label>Từ<input id="word"></label><label>Nghĩa<input id="meaning"></label>
+<label>Phiên âm<input id="phonetic"></label><label>Ví dụ<textarea id="example"></textarea></label>
+<button id="add">Đăng thẻ</button> <button id="show">Xem thẻ đã đăng</button>
+<ul id="list"></ul>
+<h2>Thay bộ thẻ .apkg</h2>
+<input type="file" id="apkg" accept=".apkg"> <button id="pub">Đăng bộ thẻ</button>
+<p id="msg" role="status"></p>
+<script>
+const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
+if(location.hostname.endsWith('.github.io')) $('repo').value=location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]||location.hostname);
+$('token').value=sessionStorage.getItem('gh')||'';
+async function api(path,body,method){
+  const token=$('token').value.trim(); sessionStorage.setItem('gh',token);
+  const r=await fetch('https://api.github.com/repos/'+$('repo').value.trim()+path,{
+    method:method||(body?'POST':'GET'), cache:'no-store',
+    headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},
+    body:body&&JSON.stringify(body)});
+  if(!r.ok){const e=new Error('GitHub báo lỗi '+r.status+'. Kiểm tra token và tên repository.');e.status=r.status;throw e;}
+  return r.json();
+}
+const head=async()=>(await api('/git/ref/heads/main')).object.sha;
+async function commit(parent,files,message){
+  const base=(await api('/git/commits/'+parent)).tree.sha;
+  const tree=await api('/git/trees',{base_tree:base,tree:files.map(f=>({mode:'100644',type:'blob',...f}))});
+  const c=await api('/git/commits',{message,tree:tree.sha,parents:[parent]});
+  await api('/git/refs/heads/main',{sha:c.sha},'PATCH');
+}
+async function readCards(sha){
+  try{
+    const f=await api('/contents/extra.json?ref='+sha);
+    const bytes=Uint8Array.from(atob(f.content.replace(/\n/g,'')),c=>c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes)).cards;
+  }catch(e){ if(e.status===404) return []; throw e; }
+}
+const saveCards=(sha,cards,m)=>commit(sha,[{path:'extra.json',content:JSON.stringify({cards})}],m);
+function render(cards){
+  $('list').replaceChildren(...cards.map(c=>{
+    const li=document.createElement('li'), b=document.createElement('button');
+    li.textContent=c.word+': '+c.meaning+' '; b.textContent='Xóa';
+    b.onclick=()=>run(async()=>{const s=await head(), left=(await readCards(s)).filter(x=>x.id!==c.id);
+      await saveCards(s,left,'Xóa thẻ'); render(left); say('Đã xóa.');});
+    li.append(b); return li;}));
+}
+async function run(job){
+  const buttons=document.querySelectorAll('button'); buttons.forEach(b=>b.disabled=true); say('Đang xử lý…');
+  try{await job();}catch(e){say(e.message);}
+  document.querySelectorAll('button').forEach(b=>b.disabled=false);
+}
+$('show').onclick=()=>run(async()=>{const c=await readCards(await head()); render(c); say(c.length+' thẻ.');});
+$('add').onclick=()=>run(async()=>{
+  const card={id:Date.now()}; for(const k of ['word','meaning','phonetic','example']) card[k]=$(k).value.trim();
+  if(!card.word||!card.meaning) return say('Cần nhập cả từ và nghĩa.');
+  const s=await head(), cards=[...await readCards(s),card];
+  await saveCards(s,cards,'Thêm thẻ'); render(cards);
+  for(const k of ['word','meaning','phonetic','example']) $(k).value='';
+  say('Đã đăng. Mọi người sẽ thấy sau vài phút.');
+});
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob);});
+$('pub').onclick=()=>run(async()=>{
+  const file=$('apkg').files[0]; if(!file) return say('Hãy chọn tệp .apkg.');
+  const C=20*1024*1024, files=[], parts=[];
+  for(let i=0;i<file.size;i+=C){
+    say('Đang tải lên phần '+(parts.length+1)+'/'+Math.ceil(file.size/C)+'…');
+    const blob=await api('/git/blobs',{content:await b64(file.slice(i,i+C)),encoding:'base64'});
+    const path='deck.part'+(parts.length+1); parts.push(path); files.push({path,sha:blob.sha});
+  }
+  files.push({path:'deck.json',content:JSON.stringify({version:Date.now(),name:file.name,size:file.size,parts})});
+  await commit(await head(),files,'Cập nhật bộ thẻ');
+  say('Đã đăng bộ thẻ. Mọi người sẽ thấy sau vài phút.');
+});
+</script></body></html>

@@ -2808,6 +2808,33 @@ async function loadSharedDeck(){
   }
 }
 
+async function loadExtraCards(){
+  const KEY = 'shared::extra';
+  try{
+    const res = await fetch('extra.json', { cache:'no-store' });
+    if(!res.ok) return;
+    const { cards } = await res.json();
+    if(!cards.length) return;
+    const byDeck = { '1': cards.map(c => ({ noteId: c.id, card: {
+      noteId: c.id, mid: 0, orderNum: null,
+      word: c.word, meaning: c.meaning, phonetic: c.phonetic || '', hint: '',
+      wordAudioRef: null, meaningAudioRef: null, exampleAudioRef: null, imageRef: null,
+      explanationParts: c.example ? ['', esc(c.example)] : [], dictionaryHtml: ''
+    }})) };
+    const lib = {
+      decksTree: buildDeckTree({ '1': { name:'Thẻ mới thêm' } }, byDeck),
+      cardsByDeckId: byDeck, mediaBlobs: new Map(), sourceKey: KEY,
+      fileName: 'Thẻ mới thêm', totalCards: cards.length, totalDecks: 1,
+    };
+    state.libraries = [...state.libraries.filter(l => l.sourceKey !== KEY), lib];
+    state.library = buildMergedLibrary(state.libraries);
+    backToLibrary();
+    els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
+    renderDeckList('');
+    updateSentencesTabCount();
+  }catch(e){ showToast('Chưa tải được thẻ mới thêm.'); }
+}
+
 window.addEventListener('beforeunload', (e)=>{
   if(_dirty){
     e.preventDefault();
@@ -2825,7 +2852,7 @@ initSidebarResize();
 initStudyControls();
 initSentenceAndTabs();
 initSettings();
-tryResume().then(loadSharedDeck);
+tryResume().then(loadSharedDeck).then(loadExtraCards);
 
 })();
 </script>
