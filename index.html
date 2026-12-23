@@ -42,7 +42,6 @@ input{font-family:inherit;} textarea{font-family:inherit;} img{max-width:100%;di
 .scrollable::-webkit-scrollbar{width:7px;}
 .scrollable::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:10px;}
 
-/* ==== STARFIELD CANVAS ==== */
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;}
 #app{position:relative;z-index:1;min-height:100vh;}
 .screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:8vh 6vw;}
@@ -87,6 +86,11 @@ input{font-family:inherit;} textarea{font-family:inherit;} img{max-width:100%;di
 .sidebar-search input{width:100%;background:rgba(255,255,255,.035);border:1px solid var(--panel-border);border-radius:var(--radius-s);padding:.55rem .8rem;color:var(--ink);font-size:.87rem;}
 .sidebar-search input::placeholder{color:var(--ink-faint);}
 .sidebar-search input:focus{border-color:var(--gold-dim);outline:none;}
+.sidebar-cta{padding:0 1.3rem .8rem;}
+.create-card-cta{width:100%;display:flex;align-items:center;justify-content:center;gap:.5em;padding:.7rem 1rem;border-radius:100px;border:1px solid var(--gold-dim);background:rgba(205,168,106,.08);color:var(--gold-bright);font-size:.86rem;transition:background .2s, transform .15s, border-color .2s;}
+.create-card-cta:hover{background:rgba(205,168,106,.16);border-color:var(--gold);}
+.create-card-cta:active{transform:scale(.98);}
+.create-card-cta .plus{font-size:1.1em;font-weight:500;}
 .deck-list{flex:1;overflow-y:auto;padding:.2rem .7rem 1rem;}
 .deck-group{margin-bottom:.15rem;}
 .deck-group-head{width:100%;display:flex;align-items:center;gap:.5rem;padding:.55rem .6rem;border-radius:var(--radius-s);color:var(--ink-dim);font-size:.82rem;transition:background .2s,color .2s;position:relative;}
@@ -120,7 +124,6 @@ input{font-family:inherit;} textarea{font-family:inherit;} img{max-width:100%;di
 .sidebar-foot button{color:var(--ink-faint);font-size:.82rem;display:flex;align-items:center;gap:.5em;transition:color .2s;}
 .sidebar-foot button:hover{color:var(--gold-bright);}
 
-/* ==== Sidebar resizer ==== */
 .sidebar-resizer{
   position:absolute;top:0;right:0;bottom:0;width:6px;
   cursor:col-resize;z-index:6;background:transparent;
@@ -184,7 +187,7 @@ body.resizing .sidebar,body.resizing .stage{transition:none !important;}
 .hint-btn:hover{color:var(--gold-bright);}
 .card-hint{margin-top:.9rem;color:var(--gold);font-size:1.15rem;letter-spacing:.15em;font-variant-numeric:tabular-nums;}
 .flip-cue{position:absolute;bottom:1.3rem;left:0;right:0;text-align:center;color:var(--ink-faint);font-size:.72rem;letter-spacing:.03em;font-style:italic;font-family:var(--serif);}
-.card-image{width:100%;max-width:240px;max-height:130px;object-fit:contain;border-radius:var(--radius-s);opacity:.92;margin-bottom:.2rem;}
+.card-image{display:none;width:100%;max-width:240px;max-height:130px;object-fit:contain;border-radius:var(--radius-s);opacity:.92;margin-bottom:.2rem;}
 .card-meaning-row{display:flex;align-items:center;gap:.6rem;justify-content:center;}
 .card-meaning{font-family:var(--serif);font-style:normal;font-weight:500;color:var(--gold-bright);font-size:clamp(1.6rem,5.2vw,2.2rem);line-height:1.16;}
 .card-back .card-phonetic{margin-top:0;}
@@ -206,6 +209,9 @@ body.resizing .sidebar,body.resizing .stage{transition:none !important;}
 .star-toggle.is-on{color:var(--gold-bright);border-color:var(--gold-dim);background:rgba(205,168,106,.08);}
 .star-toggle.is-on .g{color:var(--gold);}
 .star-toggle:hover{border-color:var(--gold-dim);}
+.star-toggle.danger{color:#c98a7f;border-color:rgba(200,100,95,.3);padding:.55rem .9rem;}
+.star-toggle.danger:hover{color:#e0a99c;border-color:rgba(200,100,95,.55);background:rgba(200,100,95,.08);}
+.star-toggle.danger .g{color:currentColor;}
 #cardCounter{color:var(--ink-faint);font-size:.85rem;font-variant-numeric:tabular-nums;letter-spacing:.03em;}
 .flip-btn{color:var(--ink-dim);font-size:.88rem;padding:.6rem 1.1rem;border-radius:100px;border:1px solid var(--panel-border);transition:color .2s,border-color .2s;}
 .flip-btn:hover{color:var(--gold-bright);border-color:var(--gold-dim);}
@@ -309,7 +315,6 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
 .hidden{display:none !important;}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
 
-/* ==== Nhóm theo bộ thẻ cho Câu đã đặt & Theo độ khó ==== */
 .sentence-groups, .review-groups{
   display:flex;flex-direction:column;gap:1.6rem;
   max-width:1000px;
@@ -343,7 +348,6 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
   padding-left:.9rem;border-left:2px solid var(--line);
   margin-left:.15rem;
 }
-/* Cấp "bộ thẻ" — nhóm 4 mức độ A/B/C/D */
 .review-top-group{
   display:flex;flex-direction:column;gap:.85rem;
   padding-left:.9rem;border-left:2px solid rgba(205,168,106,.42);
@@ -358,6 +362,94 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
 .review-top-group .ddc-name{font-size:.92rem;}
 .review-top-group .ddc-count{font-size:.72rem;}
 .review-top-group .ddc-sample{font-size:.7rem;}
+
+.modal-overlay{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(3,4,10,.75);backdrop-filter:blur(6px);
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:2rem 1rem;overflow-y:auto;
+}
+.modal-panel{
+  width:min(580px,100%);
+  max-height:calc(100vh - 4rem);
+  background:var(--panel);
+  border:1px solid var(--panel-border);
+  border-radius:var(--radius-l);
+  box-shadow:var(--shadow-glow);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  margin:auto;
+}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.1rem 1.3rem;
+  border-bottom:1px solid var(--line);
+  flex-shrink:0;
+}
+.modal-head h3{
+  font-family:var(--serif);font-style:italic;font-weight:500;
+  color:var(--gold);font-size:1.15rem;
+}
+.modal-close{
+  width:30px;height:30px;border-radius:50%;
+  color:var(--ink-faint);font-size:1rem;
+  display:flex;align-items:center;justify-content:center;
+  transition:color .2s;
+}
+.modal-close:hover{color:var(--gold-bright);}
+.modal-body{
+  padding:1.2rem 1.3rem;
+  overflow-y:auto;
+  display:flex;flex-direction:column;gap:.9rem;
+  scrollbar-width:thin;scrollbar-color:var(--gold-dim) transparent;
+}
+.modal-body::-webkit-scrollbar{width:7px;}
+.modal-body::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:10px;}
+.field{display:flex;flex-direction:column;gap:.35rem;}
+.field-label{color:var(--ink-dim);font-size:.8rem;letter-spacing:.02em;}
+.field-label .req{color:var(--gold);margin-left:.15em;}
+.field input[type="text"],
+.field textarea{
+  width:100%;
+  background:rgba(255,255,255,.035);
+  border:1px solid var(--panel-border);
+  border-radius:var(--radius-s);
+  padding:.6rem .8rem;
+  color:var(--ink);font-size:.88rem;
+  font-family:var(--sans);line-height:1.5;
+  resize:vertical;
+}
+.field input[type="text"]:focus,
+.field textarea:focus{border-color:var(--gold-dim);outline:none;}
+.field input[type="text"]::placeholder,
+.field textarea::placeholder{color:var(--ink-faint);}
+.field input[type="file"]{color:var(--ink-dim);font-size:.82rem;padding:.2rem 0;}
+.field input[type="file"]::file-selector-button{
+  font-family:inherit;padding:.45rem .9rem;border-radius:100px;
+  border:1px solid var(--panel-border);
+  background:rgba(255,255,255,.03);
+  color:var(--ink-dim);font-size:.8rem;
+  cursor:pointer;margin-right:.6rem;
+  transition:color .2s, border-color .2s;
+}
+.field input[type="file"]::file-selector-button:hover{
+  color:var(--gold-bright);border-color:var(--gold-dim);
+}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;}
+.cc-preview-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;}
+.cc-preview-img{max-width:140px;max-height:100px;border-radius:var(--radius-s);opacity:.92;border:1px solid var(--panel-border);}
+.cc-preview-audio{flex:1;min-width:200px;max-width:340px;height:34px;}
+.field-hint{color:var(--ink-faint);font-size:.72rem;font-style:italic;font-family:var(--serif);margin-top:.15rem;}
+.modal-foot{
+  padding:1rem 1.3rem;
+  border-top:1px solid var(--line);
+  display:flex;justify-content:flex-end;gap:.8rem;
+  flex-shrink:0;
+  background:rgba(0,0,0,.15);
+}
+@media (max-width:560px){
+  .field-row{grid-template-columns:1fr;}
+}
 
 @media (max-width:900px){
   .sidebar{transform:translateX(-100%);}
@@ -414,7 +506,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
     <div class="hero-inner">
       <p class="wordmark">Bầu Trời Từ Vựng</p>
       <h1 class="hero-title">Ôn từ vựng<br><em>dưới một bầu trời sao</em></h1>
-      <p class="hero-meta">Tải lên một hoặc nhiều bộ thẻ Anki (.apkg). Hy vọng bạn yêu mến ngôn ngữ này</p>
+      <p class="hero-meta">Tải lên một hoặc nhiều bộ thẻ Anki (.apkg). Hoặc tự tạo thẻ của riêng bạn.</p>
       <button class="hero-action" id="uploadTrigger" type="button">← Chọn tệp .apkg để bắt đầu</button>
       <p class="hero-hint" id="resumeHint" hidden>hoặc <button class="hero-resume" id="resumeBtn" type="button"></button></p>
       <p class="hero-hint">Có thể kéo và thả nhiều tệp vào bất kỳ đâu trên trang</p>
@@ -429,13 +521,18 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
       <div class="sidebar-head">
         <p class="sidebar-title">Tủ sách</p>
         <div style="display:flex;gap:.2rem;">
-          <button id="addLibBtn" type="button" class="add-lib-btn" title="Thêm cuốn sổ mới" aria-label="Thêm cuốn sổ mới">＋</button>
+          <button id="addLibBtn" type="button" class="add-lib-btn" title="Thêm cuốn sổ mới (.apkg)" aria-label="Thêm cuốn sổ mới">＋</button>
           <button id="newFileBtn" type="button" title="Xóa hết / Chọn lại" aria-label="Chọn lại">⟲</button>
           <button id="collapseSidebarBtn" type="button" class="collapse-btn" title="Ẩn tủ sách" aria-label="Ẩn tủ sách">‹</button>
         </div>
       </div>
       <div class="sidebar-search">
         <input id="deckSearch" type="search" placeholder="Tìm cuốn sổ…" autocomplete="off">
+      </div>
+      <div class="sidebar-cta">
+        <button id="createCardBtn" type="button" class="create-card-cta" title="Tạo thẻ mới bằng tay">
+          <span class="plus">＋</span><span>Tạo thẻ mới</span>
+        </button>
       </div>
       <nav class="deck-list scrollable" id="deckList"></nav>
       <div class="sidebar-foot">
@@ -455,7 +552,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
         <p class="wordmark">Hy vọng bạn yêu mến ngôn ngữ này.</p>
         <h1 class="hero-title">Học từ vựng<br><em>dưới một bầu trời sao</em></h1>
         <p class="hero-meta" id="stageMeta"></p>
-        <p class="hero-hint">← Chọn một cuốn sổ để bắt đầu</p>
+        <p class="hero-hint">← Chọn một cuốn sổ để bắt đầu, hoặc tạo thẻ mới từ nút ＋</p>
       </div>
 
       <div class="study-view hidden" id="studyView">
@@ -486,24 +583,38 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
                   </div>
                   <div class="card-face card-back">
                     <div class="card-back-scroll scrollable">
-                      <img class="card-image" id="cardImage" hidden alt="">
+                      <img class="card-image" id="cardImage" alt="">
                       <div class="card-meaning-row">
                         <p class="card-meaning" id="backMain"></p>
                       </div>
                       <p class="card-phonetic" id="backSub"></p>
-                      <button class="speak-btn small" id="speakBackBtn" type="button" aria-label="Nghe phát âm" onclick="event.stopPropagation()">🔈</button>
+                      <!-- <button class="speak-btn small" id="speakBackBtn" type="button" aria-label="Nghe phát âm" onclick="event.stopPropagation()">🔈</button> -->
 
-                      <div class="ex-block" id="defBlock" hidden>
-                        <p class="ex-label">nghĩa</p>
-                        <p class="ex-text" id="defText"></p>
-                      </div>
-                      <div class="ex-block" id="exBlock" hidden>
-                        <p class="ex-label">ví dụ</p>
-                        <p class="ex-text" id="exText"></p>
+                      <div class="ex-block" id="ctxEnBlock" hidden>
+                        <p class="ex-label">ghi chú văn cảnh</p>
+                        <p class="ex-text" id="ctxEnText"></p>
                         <div class="ex-audio-row">
-                          <button class="speak-btn small" id="speakExBtn" type="button" aria-label="Nghe ví dụ" onclick="event.stopPropagation()">🔈</button>
+                          <button class="speak-btn small" id="speakCtxBtn" type="button" aria-label="Nghe ghi chú văn cảnh" onclick="event.stopPropagation()">🔈</button>
                         </div>
                       </div>
+
+                      <div class="ex-block" id="exEnBlock" hidden>
+                        <p class="ex-label">ví dụ</p>
+                        <p class="ex-text" id="exEnText"></p>
+                        <div class="ex-audio-row">
+                          <button class="speak-btn small" id="speakExBtn2" type="button" aria-label="Nghe ví dụ" onclick="event.stopPropagation()">🔈</button>
+                        </div>
+                      </div>
+
+                      <!-- <div class="ex-block" id="ctxVnBlock" hidden> -->
+                        <!-- <p class="ex-label">ghi chú (việt)</p> -->
+                        <!-- <p class="ex-text" id="ctxVnText"></p> -->
+                      <!-- </div> -->
+
+                      <!-- <div class="ex-block" id="exVnBlock" hidden> -->
+                        <!-- <p class="ex-label">ví dụ (việt)</p> -->
+                        <!-- <p class="ex-text" id="exVnText"></p> -->
+                      <!-- </div> -->
 
                       <button class="dict-toggle" id="dictToggle" type="button" hidden onclick="event.stopPropagation()">Xem từ điển đầy đủ ▾</button>
                       <div class="card-dict" id="cardDict" hidden onclick="event.stopPropagation()"></div>
@@ -538,6 +649,12 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
           <button class="star-toggle" id="masterBtn" type="button">
             <span class="g" id="masterIcon">☆</span><span id="masterLabel">Đánh dấu đã thuộc</span>
           </button>
+          <button class="star-toggle" id="editCustomBtn" type="button" style="display:none" title="Sửa thẻ này">
+            <span class="g">✎</span><span>Sửa</span>
+          </button>
+          <button class="star-toggle danger" id="deleteCustomBtn" type="button" style="display:none" title="Xóa thẻ này">
+            <span class="g">🗑</span><span>Xóa</span>
+          </button>
           <span id="cardCounter">1 / 1</span>
           <button class="flip-btn" id="flipBtn" type="button">Lật thẻ<kbd>Space</kbd></button>
         </div>
@@ -564,6 +681,57 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
 
   <div class="drop-overlay hidden" id="dropOverlay" aria-hidden="true"><p>Thả tệp .apkg vào đây</p></div>
   <div class="toast is-hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-overlay hidden" id="createCardModal" role="dialog" aria-modal="true" aria-labelledby="ccTitle">
+    <div class="modal-panel">
+      <header class="modal-head">
+        <h3 id="ccTitle">✎ Tạo thẻ mới</h3>
+        <button class="modal-close" id="closeCreateModal" type="button" aria-label="Đóng">✕</button>
+      </header>
+      <div class="modal-body">
+        <label class="field">
+          <span class="field-label">Từ tiếng Anh<span class="req">*</span></span>
+          <input id="ccWord" type="text" placeholder="hello" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Nghĩa tiếng Việt<span class="req">*</span></span>
+          <input id="ccMeaning" type="text" placeholder="xin chào" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Nghĩa tiếng Anh</span>
+          <textarea id="ccDefEn" rows="2" placeholder="a greeting used when meeting someone"></textarea>
+        </label>
+        <label class="field">
+          <span class="field-label">Ví dụ tiếng Anh</span>
+          <textarea id="ccExample" rows="2" placeholder="Hello, how are you today?"></textarea>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Ảnh minh họa</span>
+            <input id="ccImage" type="file" accept="image/*">
+          </label>
+          <label class="field">
+            <span class="field-label">Âm thanh</span>
+            <input id="ccAudio" type="file" accept="audio/*">
+          </label>
+        </div>
+        <div class="cc-preview-row" id="ccPreviewRow">
+          <img id="ccImagePreview" class="cc-preview-img hidden" alt="Xem trước ảnh">
+          <audio id="ccAudioPreview" class="cc-preview-audio hidden" controls></audio>
+        </div>
+        <label class="field">
+          <span class="field-label">Đọc thêm (từ điển)</span>
+          <textarea id="ccDict" rows="4" placeholder="Có thể dùng HTML đơn giản: <b>đậm</b>, <i>nghiêng</i>, <br>, <ul><li>...</li></ul>"></textarea>
+          <span class="field-hint">Hỗ trợ thẻ: &lt;b&gt;, &lt;i&gt;, &lt;u&gt;, &lt;br&gt;, &lt;ul&gt;, &lt;li&gt;. Xuống dòng tự động thành &lt;br&gt;.</span>
+        </label>
+      </div>
+      <footer class="modal-foot">
+        <button class="link-btn" id="cancelCreateCard" type="button">Hủy</button>
+        <button class="save-sentence-btn" id="saveCreateCard" type="button">Lưu thẻ</button>
+      </footer>
+    </div>
+  </div>
+
 </div>
 
 <audio id="audioPlayer" preload="none"></audio>
@@ -580,6 +748,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
 /* ===== STATE ===== */
 const state = {
   libraries: [],
+  customLib: null,
   library: null,
   currentDeckId: null,
   currentDeckNode: null,
@@ -591,7 +760,7 @@ const state = {
   activeTab: 'study', volume: 1,
   reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   openGroups: {},
-  readBackMode: 'meaning',
+  readBackMode: 'example',
   sidebarW: 290,
   sidebarCollapsed: false,
 };
@@ -601,7 +770,7 @@ const $ = (sel, root) => (root||document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root||document).querySelectorAll(sel));
 function esc(s){if(s == null) return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
-/* ===== STARFIELD (Milky Way + nebulae + multi-tier stars) ===== */
+/* ===== STARFIELD ===== */
 (function starfield(){
   const canvas = document.getElementById('stars');
   const ctx = canvas.getContext('2d');
@@ -894,6 +1063,35 @@ function sanitizeDictHtml(raw){
   return walk(doc.body).replace(/\s{2,}/g,' ').trim();
 }
 
+function prepareCustomDict(raw){
+  if(!raw) return '';
+  const allowed = new Set(['B','STRONG','I','EM','U','BR','DIV','SPAN','UL','OL','LI','SUB','SUP','P']);
+  let doc;
+  try{ doc = new DOMParser().parseFromString(String(raw), 'text/html'); }
+  catch(e){
+    const tmp = document.createElement('div');
+    tmp.textContent = String(raw);
+    return tmp.innerHTML.replace(/\n/g,'<br>');
+  }
+  function walk(node){
+    let out = '';
+    node.childNodes.forEach(child=>{
+      if(child.nodeType === 3){ out += (child.textContent || ''); }
+      else if(child.nodeType === 1){
+        const tag = child.tagName;
+        if(tag === 'BR'){ out += '<br>'; return; }
+        if(!allowed.has(tag)){ out += walk(child); return; }
+        if(tag === 'LI'){ out += '<li>'+walk(child)+'</li>'; return; }
+        if(tag === 'UL' || tag === 'OL'){ out += '<ul>'+walk(child)+'</ul>'; return; }
+        const lower = tag.toLowerCase();
+        out += '<'+lower+'>'+walk(child)+'</'+lower+'>';
+      }
+    });
+    return out;
+  }
+  return walk(doc.body).replace(/\n/g,'<br>').trim();
+}
+
 /* ===== APKG PARSING ===== */
 let sqlPromise = null;
 function getSQL(){
@@ -937,88 +1135,89 @@ function mapNoteToCard(noteId, mid, fields, modelMeta){
   const names = modelMeta.fieldNames || [];
   const lower = names.map(n => String(n||'').toLowerCase().trim());
 
-  // A field is "sound-only" if stripping [sound:…] and tags leaves nothing.
-  const isSoundOnly = (i) => {
-    const v = fields[i];
-    if(v === undefined || v === null) return false;
-    const s = String(v);
-    if(!/\[sound:[^\]]+\]/i.test(s)) return false;
-    const rest = s.replace(/\[sound:[^\]]+\]/gi, '')
-                  .replace(/<[^>]*>/g, '')
-                  .replace(/&nbsp;/gi, '')
-                  .replace(/\s+/g, '');
-    return rest === '';
-  };
-
-  // Text field resolver — never returns a sound-only field.
-  const pickText = (aliases) => {
-    for(const a of aliases)
-      for(let i=0;i<lower.length;i++)
-        if(lower[i] === a && !isSoundOnly(i)) return i;
-    for(const a of aliases)
-      for(let i=0;i<lower.length;i++)
-        if(lower[i].includes(a) && !isSoundOnly(i)) return i;
+  const idxExact = (...aliases) => {
+    for(const a of aliases){ const i = lower.indexOf(a); if(i>=0) return i; }
     return -1;
   };
-
-  // Sound field resolver — only returns a sound-only field.
-  const pickSound = (aliases) => {
-    for(const a of aliases)
-      for(let i=0;i<lower.length;i++)
-        if(lower[i] === a && isSoundOnly(i)) return i;
-    for(const a of aliases)
-      for(let i=0;i<lower.length;i++)
-        if(lower[i].includes(a) && isSoundOnly(i)) return i;
+  const idxSafe = (...aliases) => {
+    for(const a of aliases){
+      for(let i=0;i<lower.length;i++){
+        const n = lower[i];
+        if(n.includes('sound') || n.includes('audio')) continue;
+        if(n.includes(a)) return i;
+      }
+    }
     return -1;
   };
+  const idxOf = (...aliases) => {
+    const e = idxExact(...aliases);
+    return e >= 0 ? e : idxSafe(...aliases);
+  };
 
-  const wordIdx     = pickText(['keyword','word','term','front']);
-  const meaningIdx  = pickText(['short vietnamese','vietnamese','meaning','definition','translation','back']);
-  const phoneticIdx = pickText(['transcription','pronunciation','ipa','phonetic']);
-  const spellingIdx = pickText(['suggestion','spelling','hint']);
-  const exampleIdx  = pickText(['explanation','example','sentence']);  // Explanation first!
-  const dictIdx     = pickText(['full vietnamese','dictionary']);
-  const numberIdx   = pickText(['number','№','stt','no','order']);
-  const imageIdx    = pickText(['img','image','picture']);
-
-  const wordSoundIdx    = pickSound(['sound','keyword_sound','word_sound','front_sound']);
-  const meaningSoundIdx = pickSound(['meaning','meaning_sound','meaning_audio']);
-  const exampleSoundIdx = pickSound(['example','example_sound','example_audio']);
+  const wordIdx     = idxOf('word','keyword','term','front');
+  const meaningIdx  = idxOf('meaning','short vietnamese','vietnamese',
+                            'definition','translation','back');
+  const phoneticIdx = idxOf('pronunciation','ipa','transcription','phonetic');
+  const ctxEnIdx    = idxExact('context_en','contexten','explanation');
+  const exEnIdx     = idxExact('example_en','exampleen','example');
+  const dictIdx     = idxOf('dictionary','full vietnamese');
+  const numberIdx   = idxOf('number','№','stt','no','order');
+  const imageIdx    = idxOf('image','img','picture');
 
   const get = (i) => (i >= 0 && fields[i] !== undefined) ? fields[i] : '';
 
-  if(wordIdx >= 0 && meaningIdx >= 0){
-    const orderRaw = stripHtml(get(numberIdx));
-    const orderNum = orderRaw !== '' && !isNaN(parseInt(orderRaw,10))
-                   ? parseInt(orderRaw,10) : null;
+  const cleanDisplay = (s) => String(s || '')
+    .replace(/\[sound:[^\]]+\]/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
 
-    const exampleRaw = get(exampleIdx);
-    let explanationParts = [];
-    if(exampleRaw){
-      const exName = exampleIdx >= 0 ? lower[exampleIdx] : '';
-      if(exName.includes('explanation')){
-        explanationParts = parseExplanation(exampleRaw);
-      } else {
-        const html = parseExampleHtml(exampleRaw);
-        if(html) explanationParts = ['', html];
-      }
+  const findSound = (...fieldsToCheck) => {
+    for(const f of fieldsToCheck){
+      const ref = firstSoundRef(f);
+      if(ref) return ref;
     }
+    return null;
+  };
 
-    return {
+  if(wordIdx >= 0 && meaningIdx >= 0){
+    const wordRaw    = get(wordIdx);
+    const meaningRaw = get(meaningIdx);
+    const ctxEnRaw   = get(ctxEnIdx);
+    const exEnRaw    = get(exEnIdx);
+    const orderRaw   = stripHtml(get(numberIdx));
+    const orderNum   = orderRaw !== '' && !isNaN(parseInt(orderRaw,10))
+                     ? parseInt(orderRaw,10) : null;
+
+    const out = {
       noteId, mid, orderNum,
-      word:      stripHtml(get(wordIdx)),
-      phonetic:  stripHtml(get(phoneticIdx)),
-      hint:      stripHtml(get(spellingIdx)),
-      meaning:   stripHtml(get(meaningIdx)),
-      wordAudioRef:    firstSoundRef(get(wordSoundIdx)),
-      meaningAudioRef: firstSoundRef(get(meaningSoundIdx)),
-      exampleAudioRef: firstSoundRef(get(exampleSoundIdx)),
-      imageRef:  firstImgRef(get(imageIdx)),
-      explanationParts,
+      word:       cleanDisplay(stripHtml(wordRaw)),
+      phonetic:   cleanDisplay(stripHtml(get(phoneticIdx))),
+      hint:       '',
+      meaning:    cleanDisplay(stripHtml(meaningRaw)),
+      wordAudioRef:    findSound(wordRaw),
+      meaningAudioRef: null,
+      contextEn:  cleanDisplay(stripHtml(ctxEnRaw)),
+      exampleEn:  cleanDisplay(stripHtml(exEnRaw)),
+      contextAudioRef: findSound(ctxEnRaw),
+      exampleAudioRef: findSound(exEnRaw),
+      imageRef:   firstImgRef(get(imageIdx)) || firstImgRef(wordRaw) || firstImgRef(meaningRaw),
       dictionaryHtml: sanitizeDictHtml(get(dictIdx)),
     };
+    // Kiểu thẻ cũ: Suggestion, Explanation và âm thanh nằm ở trường riêng
+    const pick = (n) => { const x = lower.indexOf(n); return x >= 0 ? (fields[x] || '') : ''; };
+    out.hint = stripHtml(pick('suggestion'));
+    out.wordAudioRef = out.wordAudioRef || firstSoundRef(pick('keyword_sound'));
+    out.contextAudioRef = out.contextAudioRef || firstSoundRef(pick('meaning_sound'));
+    out.exampleAudioRef = out.exampleAudioRef || firstSoundRef(pick('example_sound'));
+    const parts = String(pick('explanation')).split('→');
+    if(!out.exampleEn && parts.length > 1){
+      const plain = (t) => cleanDisplay(stripHtml(t.replace(/&nbsp;/gi, ' ').replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, '$1')));
+      out.contextEn = plain(parts[0]);
+      out.exampleEn = plain(parts.slice(1).join(' '));
+    }
+    return out;
   }
 
+  // Cloze
   const firstFieldRaw = fields[0] || '';
   if((modelMeta.name||'').toLowerCase().includes('cloze')
       || /\{\{c\d+::/.test(firstFieldRaw)){
@@ -1026,25 +1225,32 @@ function mapNoteToCard(noteId, mid, fields, modelMeta){
     const clozeWord = m ? stripHtml(m[1]) : '';
     return {
       noteId, mid, orderNum: null,
-      word: clozeWord, phonetic: '', hint: '',
-      meaning: stripHtml(fields[1] || ''),
+      word: cleanDisplay(clozeWord),
+      phonetic: '', hint: '',
+      meaning: cleanDisplay(stripHtml(fields[1] || '')),
       wordAudioRef: firstSoundRef(firstFieldRaw) || firstSoundRef(fields[1]||''),
-      meaningAudioRef: null, exampleAudioRef: null,
+      meaningAudioRef: null,
+      contextEn: '', exampleEn: '',
+      contextAudioRef: null, exampleAudioRef: null,
       imageRef: firstImgRef(firstFieldRaw) || firstImgRef(fields[1]||''),
-      explanationParts: [], dictionaryHtml: ''
+      dictionaryHtml: '',
     };
   }
 
+  // Basic fallback
   const frontRaw = fields[0] || '';
   const backRaw  = fields[1] || '';
   return {
     noteId, mid, orderNum: null,
-    word: stripHtml(frontRaw), phonetic: '', hint: '',
-    meaning: stripHtml(backRaw),
+    word: cleanDisplay(stripHtml(frontRaw)),
+    phonetic: '', hint: '',
+    meaning: cleanDisplay(stripHtml(backRaw)),
     wordAudioRef: firstSoundRef(frontRaw) || firstSoundRef(backRaw),
-    meaningAudioRef: null, exampleAudioRef: null,
+    meaningAudioRef: null,
+    contextEn: '', exampleEn: '',
+    contextAudioRef: null, exampleAudioRef: null,
     imageRef: firstImgRef(frontRaw) || firstImgRef(backRaw),
-    explanationParts: [], dictionaryHtml: ''
+    dictionaryHtml: '',
   };
 }
 
@@ -1086,6 +1292,7 @@ function buildDeckTree(decks, cardsByDeckId){
   roots.forEach(computeTotal);
   return roots.filter(r => r.totalCardCount > 0);
 }
+
 async function parseApkgFile(file, onProgress){
   onProgress('Đang đọc tệp…', 2);
   const buf = await file.arrayBuffer();
@@ -1220,12 +1427,14 @@ async function parseApkgFile(file, onProgress){
     });
   })(decksTree);
   onProgress('Hoàn tất', 100);
-  return {
+  const result = {
     decksTree, cardsByDeckId, mediaBlobs,
     sourceKey: file.name + '::' + file.size,
     fileName: file.name,
     totalCards, totalDecks,
   };
+  await applyOverrides(result);
+  return result;
 }
 
 /* ===== MERGE MULTIPLE LIBRARIES ===== */
@@ -1246,12 +1455,18 @@ function buildMergedLibrary(libs){
       return n;
     }
     const wrapperChildren = lib.decksTree.map(transform);
-    const wrapper = {
-      id: null, name: lib.fileName, children: wrapperChildren,
-      cardCount: 0, noteIds: [], totalCardCount: lib.totalCards,
-      librarySourceKey: lib.sourceKey, isLibraryWrapper: true,
-    };
-    merged.decksTree.push(wrapper);
+
+    if(lib.isCustom && wrapperChildren.length === 1){
+      merged.decksTree.push(wrapperChildren[0]);
+    } else {
+      const wrapper = {
+        id: null, name: lib.fileName, children: wrapperChildren,
+        cardCount: 0, noteIds: [], totalCardCount: lib.totalCards,
+        librarySourceKey: lib.sourceKey, isLibraryWrapper: true,
+      };
+      merged.decksTree.push(wrapper);
+    }
+
     Object.keys(lib.cardsByDeckId).forEach(did => {
       merged.cardsByDeckId[lib.sourceKey + '|' + did] = lib.cardsByDeckId[did].map(e => ({
         noteId: e.noteId,
@@ -1263,6 +1478,152 @@ function buildMergedLibrary(libs){
     merged.totalDecks += lib.totalDecks;
   });
   return merged;
+}
+
+function rebuildMerged(){
+  const allLibs = [state.customLib, ...state.libraries].filter(Boolean);
+  state.library = allLibs.length ? buildMergedLibrary(allLibs) : null;
+}
+/* ===== CARD OVERRIDES (cho thẻ từ .apkg) ===== */
+const OVERRIDE_PREFIX = 'override:';
+function overrideStoreKey(sourceKey){ return OVERRIDE_PREFIX + sourceKey; }
+
+async function loadOverrides(sourceKey){
+  if(!sourceKey) return { cards: {}, media: {} };
+  const data = await idbGet(overrideStoreKey(sourceKey));
+  if(data && typeof data === 'object'){
+    return {
+      cards: data.cards && typeof data.cards === 'object' ? data.cards : {},
+      media: data.media && typeof data.media === 'object' ? data.media : {},
+    };
+  }
+  return { cards: {}, media: {} };
+}
+async function saveOverrides(sourceKey, data){
+  if(!sourceKey) return;
+  await idbSet(overrideStoreKey(sourceKey), data);
+}
+async function removeOverrides(sourceKey){
+  if(!sourceKey) return;
+  await idbDelete(overrideStoreKey(sourceKey));
+}
+async function applyOverrides(lib){
+  if(!lib || !lib.sourceKey) return lib;
+  const ov = await loadOverrides(lib.sourceKey);
+  if(!Object.keys(ov.cards).length && !Object.keys(ov.media).length) return lib;
+
+  Object.entries(ov.media).forEach(([k, v]) => {
+    if(v instanceof Blob) lib.mediaBlobs.set(k, v);
+  });
+
+  for(const did of Object.keys(lib.cardsByDeckId)){
+    for(const entry of lib.cardsByDeckId[did]){
+      const patch = ov.cards[entry.noteId];
+      if(!patch) continue;
+      const c = entry.card;
+      if(patch.word      !== undefined) c.word      = patch.word;
+      if(patch.meaning   !== undefined) c.meaning   = patch.meaning;
+      if(patch.phonetic  !== undefined) c.phonetic  = patch.phonetic;
+      if(patch.contextEn !== undefined) c.contextEn = patch.contextEn;
+      if(patch.exampleEn !== undefined) c.exampleEn = patch.exampleEn;
+      if(patch.imageRef  !== undefined) c.imageRef  = patch.imageRef;
+      c.hasOverride = true;
+    }
+  }
+  return lib;
+}
+
+async function reloadAllLibrariesWithOverrides(){
+  for(const lib of state.libraries){
+    await applyOverrides(lib);
+  }
+  state.customLib = await buildCustomLibrary();
+  rebuildMerged();
+  renderDeckList(els.deckSearch.value);
+  if(state.currentDeckNode) renderCard();
+}
+/* ===== CUSTOM CARDS ===== */
+const CUSTOM_STORE_KEY = 'customCards_v1';
+const CUSTOM_LIB_SOURCE_KEY = '__custom__';
+const CUSTOM_DECK_ID = '__custom_deck__';
+
+async function loadCustomCardsData(){
+  const data = await idbGet(CUSTOM_STORE_KEY);
+  if(data && typeof data === 'object' && Array.isArray(data.cards) && data.media && typeof data.media === 'object'){
+    return data;
+  }
+  return { cards: [], media: {} };
+}
+async function saveCustomCardsData(data){
+  await idbSet(CUSTOM_STORE_KEY, data);
+}
+
+async function buildCustomLibrary(){
+  const data = await loadCustomCardsData();
+  if(!data.cards || !data.cards.length) return null;
+
+  const mediaBlobs = new Map();
+  Object.entries(data.media || {}).forEach(([k, v]) => {
+    if(v instanceof Blob) mediaBlobs.set(k, v);
+  });
+
+  const sorted = data.cards.slice().sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+  const entries = sorted.map(c => ({
+    noteId: c.noteId,
+    card: {
+      noteId: c.noteId,
+      mid: '__custom__',
+      isCustomCard: true,
+      orderNum: null,
+      word: c.word || '',
+      phonetic: '',
+      hint: '',
+      meaning: c.meaning || '',
+      wordAudioRef: c.audioRef || null,
+      meaningAudioRef: null,
+      contextVn: '',
+      contextEn: c.defEn || '',
+      exampleEn: c.exampleEn || '',
+      exampleVn: '',
+      contextAudioRef: null,
+      exampleAudioRef: null,
+      imageRef: c.imageRef || null,
+      explanationParts: [c.defEn || '', c.exampleEn || ''],
+      dictionaryHtml: prepareCustomDict(c.dictRaw || ''),
+    },
+  }));
+
+  const cardsByDeckId = { [CUSTOM_DECK_ID]: entries };
+  const decksTree = [{
+    id: CUSTOM_DECK_ID,
+    name: 'Thẻ tự tạo',
+    fullName: 'Thẻ tự tạo',
+    children: [],
+    cardCount: entries.length,
+    noteIds: entries.map(e => e.noteId),
+    totalCardCount: entries.length,
+  }];
+
+  return {
+    sourceKey: CUSTOM_LIB_SOURCE_KEY,
+    fileName: 'Thẻ tự tạo',
+    decksTree, cardsByDeckId, mediaBlobs,
+    totalCards: entries.length, totalDecks: 1,
+    isCustom: true,
+  };
+}
+
+async function refreshLibrary(){
+  state.customLib = await buildCustomLibrary();
+  rebuildMerged();
+  if(state.library){
+    const count = (state.customLib ? 1 : 0) + state.libraries.length;
+    els.stageMeta.textContent = `${count} cuốn sổ · ${state.library.totalCards} từ vựng`;
+  } else {
+    els.stageMeta.textContent = '';
+  }
+  renderDeckList(els.deckSearch.value);
+  updateSentencesTabCount();
 }
 
 /* ===== PERSISTENCE ===== */
@@ -1278,7 +1639,7 @@ function loadPrefs(){
       state.muted = p.muted || false;
       state.shuffleOn = p.shuffleOn || false;
       state.volume = p.volume !== undefined ? p.volume : 1;
-      state.readBackMode = p.readBackMode || 'meaning';
+      state.readBackMode = p.readBackMode || 'example';
       state.sidebarW = (typeof p.sidebarW === 'number' && p.sidebarW >= 200 && p.sidebarW <= 520) ? p.sidebarW : 290;
       state.sidebarCollapsed = !!p.sidebarCollapsed;
     }
@@ -1366,9 +1727,10 @@ function upsertSentenceEntry(noteId, patch, srcKey){
 }
 function diffLabel(level){ return { easy:'Dễ', medium:'Trung bình', hard:'Khó', veryhard:'Rất khó' }[level] || ''; }
 function sentenceCountWithText(){
-  if(!state.libraries.length) return 0;
+  const libs = [state.customLib, ...state.libraries].filter(Boolean);
+  if(!libs.length) return 0;
   let total = 0;
-  state.libraries.forEach(lib => {
+  libs.forEach(lib => {
     const obj = loadSentences(lib.sourceKey);
     total += Object.values(obj).filter(e => e && e.text && e.text.trim()).length;
   });
@@ -1442,12 +1804,14 @@ async function loadAllLibraries(){
   for(const sk of idx){
     const cached = await idbGet('lib:' + sk);
     if(cached){
-      libs.push({
+      const lib = {
         decksTree: cached.decksTree, cardsByDeckId: cached.cardsByDeckId,
         mediaBlobs: new Map(cached.media),
         sourceKey: cached.sourceKey, fileName: cached.fileName,
         totalCards: cached.totalCards, totalDecks: cached.totalDecks,
-      });
+      };
+      await applyOverrides(lib);
+      libs.push(lib);
     }
   }
   return libs;
@@ -1512,7 +1876,7 @@ function importBackup(file){
         state.muted = data.prefs.muted || false;
         state.shuffleOn = data.prefs.shuffleOn || false;
         state.volume = data.prefs.volume !== undefined ? data.prefs.volume : 1;
-        state.readBackMode = data.prefs.readBackMode || 'meaning';
+        state.readBackMode = data.prefs.readBackMode || 'example';
         try{ localStorage.setItem(PREF_KEY, JSON.stringify({ direction: state.direction, autoplay: state.autoplay, sfxOn: state.sfxOn, muted: state.muted, shuffleOn: state.shuffleOn, volume: state.volume, readBackMode: state.readBackMode, sidebarW: state.sidebarW, sidebarCollapsed: state.sidebarCollapsed })); }catch(e){}
       }
       if(data.mastery && typeof data.mastery === 'object'){
@@ -1549,6 +1913,7 @@ const els = {
   sidebarResizer: $('#sidebarResizer'), collapseSidebarBtn: $('#collapseSidebarBtn'),
   deckSearch: $('#deckSearch'), deckList: $('#deckList'),
   newFileBtn: $('#newFileBtn'), addLibBtn: $('#addLibBtn'),
+  createCardBtn: $('#createCardBtn'),
   settingsBtn: $('#settingsBtn'), settingsBtn2: $('#settingsBtn2'),
   stage: $('#stage'), stagePrompt: $('#stagePrompt'), stageMeta: $('#stageMeta'),
   studyView: $('#studyView'), backBtn: $('#backBtn'), deckTitle: $('#deckTitle'),
@@ -1558,11 +1923,13 @@ const els = {
   speakFrontBtn: $('#speakFrontBtn'), frontMain: $('#frontMain'), frontSub: $('#frontSub'),
   hintBtn: $('#hintBtn'), cardHint: $('#cardHint'),
   cardImage: $('#cardImage'), backMain: $('#backMain'), backSub: $('#backSub'),
-  speakBackBtn: $('#speakBackBtn'),
-  defBlock: $('#defBlock'), defText: $('#defText'),
-  exBlock: $('#exBlock'), exText: $('#exText'), speakExBtn: $('#speakExBtn'),
+  // 4 khối mới
+  ctxEnBlock: $('#ctxEnBlock'), ctxEnText: $('#ctxEnText'), speakCtxBtn: $('#speakCtxBtn'),
+  exEnBlock: $('#exEnBlock'), exEnText: $('#exEnText'), speakExBtn2: $('#speakExBtn2'),
+
   dictToggle: $('#dictToggle'), cardDict: $('#cardDict'),
   masterBtn: $('#masterBtn'), masterIcon: $('#masterIcon'), masterLabel: $('#masterLabel'),
+  editCustomBtn: $('#editCustomBtn'), deleteCustomBtn: $('#deleteCustomBtn'),
   loading: $('#loading'), loadingText: $('#loadingText'), loadingBar: $('#loadingBar'),
   dropOverlay: $('#dropOverlay'), toast: $('#toast'), audioPlayer: $('#audioPlayer'),
   backupInput: $('#backupInput'),
@@ -1574,6 +1941,20 @@ const els = {
   sentenceInput: $('#sentenceInput'), saveSentenceBtn: $('#saveSentenceBtn'),
   sentenceSavedHint: $('#sentenceSavedHint'),
   difficultyBar: $('#difficultyBar'),
+  createCardModal: $('#createCardModal'),
+  ccTitle: $('#ccTitle'),
+  closeCreateModal: $('#closeCreateModal'),
+  cancelCreateCard: $('#cancelCreateCard'),
+  saveCreateCard: $('#saveCreateCard'),
+  ccWord: $('#ccWord'),
+  ccMeaning: $('#ccMeaning'),
+  ccDefEn: $('#ccDefEn'),
+  ccExample: $('#ccExample'),
+  ccImage: $('#ccImage'),
+  ccAudio: $('#ccAudio'),
+  ccImagePreview: $('#ccImagePreview'),
+  ccAudioPreview: $('#ccAudioPreview'),
+  ccDict: $('#ccDict'),
 };
 
 let toastTimer = null;
@@ -1861,25 +2242,32 @@ function renderCard(){
   els.cardHint.textContent = card.hint || '';
   els.backMain.textContent = backSlot.text || '—';
   els.backSub.textContent = backSlot.sub || '';
+
   if(card.imageRef && state.library.mediaBlobs.get(card.imageRef)){
     const blob = state.library.mediaBlobs.get(card.imageRef);
     els.cardImage.src = URL.createObjectURL(blob);
-    els.cardImage.hidden = false;
+    els.cardImage.style.display = 'block';  // ← ĐÚNG
     els.cardImage.alt = card.word || '';
   } else {
-    els.cardImage.hidden = true;
+    els.cardImage.style.display = 'none';
     els.cardImage.removeAttribute('src');
   }
-  const defHtml = (card.explanationParts && card.explanationParts[0]) ? card.explanationParts[0] : '';
-  const exHtml  = (card.explanationParts && card.explanationParts[1]) ? card.explanationParts[1] : '';
-  els.defBlock.hidden = !defHtml;
-  els.defText.innerHTML = defHtml;
-  els.exBlock.hidden = !exHtml;
-  els.exText.innerHTML = exHtml;
+
+  // ===== 2 khối chính =====
+  els.ctxEnBlock.hidden = !card.contextEn;
+  els.ctxEnText.textContent = card.contextEn || '';
+  els.speakCtxBtn.style.display = card.contextEn ? '' : 'none';
+
+  els.exEnBlock.hidden = !card.exampleEn;
+  els.exEnText.textContent = card.exampleEn || '';
+  els.speakExBtn2.style.display = card.exampleEn ? '' : 'none';
+
+  // ===== Từ điển (Context_VN + Example_VN) — ẩn/hiện bằng nút toggle =====
   els.dictToggle.hidden = !card.dictionaryHtml;
   els.cardDict.hidden = true;
   els.dictToggle.textContent = 'Xem từ điển đầy đủ ▾';
   els.cardDict.innerHTML = card.dictionaryHtml || '';
+
   const mastered = isMastered(card.noteId);
   els.masterBtn.classList.toggle('is-on', mastered);
   els.masterIcon.textContent = mastered ? '★' : '☆';
@@ -1887,6 +2275,11 @@ function renderCard(){
   els.cardCounter.textContent = `${state.index+1} / ${state.currentDeckNode.noteIds.length}`;
   els.prevBtn.disabled = state.currentDeckNode.noteIds.length <= 1;
   els.nextBtn.disabled = state.currentDeckNode.noteIds.length <= 1;
+
+  const isCustom = !!card.isCustomCard;
+  els.editCustomBtn.style.display = '';                              // ← luôn hiện
+  els.deleteCustomBtn.style.display = isCustom ? '' : 'none';        // chỉ xóa với custom
+
   renderConstellation();
   renderSentencePanel();
   if(state.autoplay && !state.muted){
@@ -1914,17 +2307,19 @@ function flipCard(){
     const card = currentCardEntry();
     if(!card) return;
     const slots = [];
-    const meaningSlot = state.direction === 'e2v'
-      ? { audioRef: card.meaningAudioRef, text: card.meaning, lang:'vi-VN' }
-      : { audioRef: card.wordAudioRef,    text: card.word,    lang:'en-US' };
-    const exampleText = card.explanationParts && card.explanationParts[1]
-      ? htmlToPlainText(card.explanationParts[1]) : '';
-    const exampleSlot = { audioRef: card.exampleAudioRef, text: exampleText, lang:'en-US' };
+    // "meaning" giờ đọc từ tiếng Anh, không đọc nghĩa tiếng Việt
+    const meaningSlot = { audioRef: card.wordAudioRef, text: card.word, lang:'en-US' };
+    const exampleSlot = { audioRef: card.exampleAudioRef, text: card.exampleEn, lang:'en-US' };
+    const contextSlot = { audioRef: card.contextAudioRef, text: card.contextEn, lang:'en-US' };
+
     if(state.readBackMode === 'meaning' || state.readBackMode === 'both'){
-      slots.push(meaningSlot);
+      if(meaningSlot.audioRef || meaningSlot.text) slots.push(meaningSlot);
     }
     if(state.readBackMode === 'example' || state.readBackMode === 'both'){
       if(exampleSlot.audioRef || exampleSlot.text) slots.push(exampleSlot);
+    }
+    if(state.readBackMode === 'context'){
+      if(contextSlot.audioRef || contextSlot.text) slots.push(contextSlot);
     }
     if(slots.length) playSequence(slots);
   }
@@ -1998,7 +2393,7 @@ function switchStageTab(view){
 }
 function findLibraryBySourceKey(sk){ return state.libraries.find(l => l.sourceKey === sk); }
 
-/* ===== HELPERS: tìm bộ thẻ của một note ===== */
+/* ===== HELPERS ===== */
 function findDeckPathForNote(lib, noteId){
   let result = null;
   (function walk(nodes, pathArr){
@@ -2021,6 +2416,14 @@ function findDeckPathForNote(lib, noteId){
     }
   })(lib.decksTree, []);
   return result;
+}
+function findNodeById(nodes, id){
+  for(const n of nodes || []){
+    if(n.id === id) return n;
+    const r = findNodeById(n.children, id);
+    if(r) return r;
+  }
+  return null;
 }
 function buildSentenceCard(nid, e, srcKey){
   const card = document.createElement('div');
@@ -2056,7 +2459,9 @@ function renderSentencesView(){
   updateSentencesTabCount();
   const container = els.sentencesList;
   container.innerHTML = '';
-  if(!state.libraries.length){
+
+  const allLibs = [state.customLib, ...state.libraries].filter(Boolean);
+  if(!allLibs.length){
     container.innerHTML = '<p class="empty-hint">Hãy mở một bộ thẻ trước.</p>';
     return;
   }
@@ -2065,7 +2470,7 @@ function renderSentencesView(){
   wrapper.className = 'sentence-groups';
   let total = 0;
 
-  state.libraries.forEach(lib => {
+  allLibs.forEach(lib => {
     const obj = loadSentences(lib.sourceKey);
     const entries = Object.entries(obj).filter(([nid, e]) => e && e.text && e.text.trim());
     if(!entries.length) return;
@@ -2126,12 +2531,14 @@ function renderSentencesView(){
   container.appendChild(wrapper);
 }
 
-/* ===== REVIEW VIEW (chỉ nhóm theo BỘ THẺ → 4 mức độ, không chia unit) ===== */
+/* ===== REVIEW VIEW ===== */
 function renderReviewView(){
   const container = els.diffDeckGrid;
   if(!container) return;
   container.innerHTML = '';
-  if(!state.libraries.length){
+
+  const allLibs = [state.customLib, ...state.libraries].filter(Boolean);
+  if(!allLibs.length){
     container.innerHTML = '<p class="empty-hint">Hãy mở một bộ thẻ trước.</p>';
     return;
   }
@@ -2147,7 +2554,7 @@ function renderReviewView(){
   wrapper.className = 'review-groups';
   let total = 0;
 
-  state.libraries.forEach(lib => {
+  allLibs.forEach(lib => {
     const obj = loadSentences(lib.sourceKey);
     const entries = Object.entries(obj).filter(([nid, e]) => e && e.difficulty);
     if(!entries.length) return;
@@ -2252,10 +2659,9 @@ function renderReviewView(){
   container.appendChild(wrapper);
 }
 
-/* ===== OPEN VIRTUAL DECK (độ khó) — gom theo BỘ THẺ ===== */
 function openDifficultyDeck(level, label, srcKey, topLevel){
-  if(!state.libraries.length) return;
-  const lib = findLibraryBySourceKey(srcKey);
+  const allLibs = [state.customLib, ...state.libraries].filter(Boolean);
+  const lib = allLibs.find(l => l.sourceKey === srcKey);
   if(!lib) return;
 
   const obj = loadSentences(lib.sourceKey);
@@ -2317,15 +2723,7 @@ function jumpToNote(nid, srcKey){
     }
   }
   if(!foundDid){ showToast('Không tìm thấy thẻ này.'); return; }
-  function findNode(nodes){
-    for(const n of nodes){
-      if(n.id === foundDid) return n;
-      const r = findNode(n.children);
-      if(r) return r;
-    }
-    return null;
-  }
-  const node = findNode(state.library.decksTree);
+  const node = findNodeById(state.library.decksTree, foundDid);
   if(!node) return;
   switchStageTab('study');
   openDeck(node);
@@ -2346,18 +2744,17 @@ async function removeLibrary(sourceKey){
   delete state.mastery[sourceKey];
   delete state.sentences[sourceKey];
   await removeLibraryFromCache(sourceKey);
+  await removeOverrides(sourceKey);      // ← thêm
   state.libraries = state.libraries.filter(l => l.sourceKey !== sourceKey);
-  state.library = buildMergedLibrary(state.libraries);
+  await refreshLibrary();
   if(state.currentDeckNode && state.currentDeckNode.librarySourceKey === sourceKey){
     backToLibrary();
   }
-  if(!state.libraries.length){
+  if(!state.library){
     els.screenApp.classList.add('hidden');
     els.screenHero.classList.remove('hidden');
     els.resumeHint.hidden = true;
   }
-  renderDeckList(els.deckSearch.value);
-  updateSentencesTabCount();
   showToast(`Đã xóa "${lib.fileName}"`);
   _dirty = true;
 }
@@ -2494,12 +2891,9 @@ async function handleFile(file){
     const lib = await parseApkgFile(file, (text, pct)=> setLoading(true, text, pct));
     state.libraries.push(lib);
     await cacheLibrary(lib);
-    state.library = buildMergedLibrary(state.libraries);
+    await refreshLibrary();
     setLoading(false);
     backToLibrary();
-    els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
-    renderDeckList('');
-    updateSentencesTabCount();
     showToast(`Đã thêm "${lib.fileName}" — ${lib.totalCards} từ vựng trong ${lib.totalDecks} cuốn sổ nhỏ`);
     sound.complete();
   }catch(err){
@@ -2597,18 +2991,24 @@ function initStudyControls(){
       : {ref:card.meaningAudioRef, text:card.meaning, lang:'vi-VN'};
     if(!playFile(slot.ref)) speakFallback(slot.text, slot.lang);
   });
-  els.speakBackBtn.addEventListener('click', ()=>{
+
+  // Nút 🔊 cho Ghi chú văn cảnh EN
+  els.speakCtxBtn.addEventListener('click', ()=>{
     cancelPlayback();
     const card = currentCardEntry();
-    const slot = state.direction==='e2v'
-      ? {ref:card.meaningAudioRef, text:card.meaning, lang:'vi-VN'}
-      : {ref:card.wordAudioRef, text:card.word, lang:'en-US'};
-    if(!playFile(slot.ref)) speakFallback(slot.text, slot.lang);
+    if(!card) return;
+    if(!playFile(card.contextAudioRef)){
+      speakFallback(card.contextEn, 'en-US');
+    }
   });
-  els.speakExBtn.addEventListener('click', ()=>{
+  // Nút 🔊 cho Ví dụ EN
+  els.speakExBtn2.addEventListener('click', ()=>{
     cancelPlayback();
     const card = currentCardEntry();
-    if(!playFile(card.exampleAudioRef)) speakFallback(els.exText.textContent, 'en-US');
+    if(!card) return;
+    if(!playFile(card.exampleAudioRef)){
+      speakFallback(card.exampleEn, 'en-US');
+    }
   });
   els.hintBtn.addEventListener('click', ()=>{ els.cardHint.hidden = !els.cardHint.hidden; });
   els.dictToggle.addEventListener('click', ()=>{
@@ -2616,6 +3016,14 @@ function initStudyControls(){
     els.cardDict.hidden = nowHidden;
     els.dictToggle.textContent = nowHidden ? 'Xem từ điển đầy đủ ▾' : 'Ẩn từ điển ▴';
   });
+
+  els.editCustomBtn.addEventListener('click', ()=>{
+    const card = currentCardEntry();
+    if(!card) return;
+    openEditCardModal(card.noteId);
+  });
+  els.deleteCustomBtn.addEventListener('click', deleteCurrentCustomCard);
+
   document.addEventListener('keydown', (e)=>{
     if(els.studyView.classList.contains('hidden')) return;
     if(document.activeElement && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -2652,6 +3060,289 @@ function initSentenceAndTabs(){
   });
 }
 
+/* ===== CREATE / EDIT CARD MODAL ===== */
+let editingNoteId = null;
+let editingCard = null;   // { type:'custom'|'apkg', noteId, sourceKey }
+let _ccImgObjUrl = null, _ccAudObjUrl = null;
+
+function revokeCcUrls(){
+  if(_ccImgObjUrl){ URL.revokeObjectURL(_ccImgObjUrl); _ccImgObjUrl = null; }
+  if(_ccAudObjUrl){ URL.revokeObjectURL(_ccAudObjUrl); _ccAudObjUrl = null; }
+}
+function resetCreateCardForm(){
+  els.ccWord.value = '';
+  els.ccMeaning.value = '';
+  els.ccDefEn.value = '';
+  els.ccExample.value = '';
+  els.ccDict.value = '';
+  els.ccImage.value = '';
+  els.ccAudio.value = '';
+  // Ẩn TRƯỚC để tránh broken icon
+  els.ccImagePreview.classList.add('hidden');
+  els.ccImagePreview.removeAttribute('src');
+  els.ccAudioPreview.classList.add('hidden');
+  els.ccAudioPreview.removeAttribute('src');
+  // Revoke SAU
+  revokeCcUrls();
+  editingNoteId = null;
+  editingCard = null;
+  els.ccTitle.textContent = '✎ Tạo thẻ mới';
+  els.saveCreateCard.textContent = 'Lưu thẻ';
+}
+function openCreateCardModal(){
+  resetCreateCardForm();
+  els.createCardModal.classList.remove('hidden');
+  setTimeout(()=> els.ccWord.focus(), 60);
+}
+async function openEditCardModal(noteId){
+  const card = currentCardEntry();
+  if(!card || card.noteId !== noteId) return;
+  resetCreateCardForm();
+
+  if(card.isCustomCard){
+    // ===== Thẻ tự tạo =====
+    const data = await loadCustomCardsData();
+    const c = data.cards.find(x => x.noteId === noteId);
+    if(!c){ showToast('Không tìm thấy thẻ.'); return; }
+    els.ccWord.value = c.word || '';
+    els.ccMeaning.value = c.meaning || '';
+    els.ccDefEn.value = c.defEn || '';
+    els.ccExample.value = c.exampleEn || '';
+    els.ccDict.value = c.dictRaw || '';
+    if(c.imageRef && data.media[c.imageRef]){
+      _ccImgObjUrl = URL.createObjectURL(data.media[c.imageRef]);
+      els.ccImagePreview.src = _ccImgObjUrl;
+      els.ccImagePreview.classList.remove('hidden');
+    }
+    if(c.audioRef && data.media[c.audioRef]){
+      _ccAudObjUrl = URL.createObjectURL(data.media[c.audioRef]);
+      els.ccAudioPreview.src = _ccAudObjUrl;
+      els.ccAudioPreview.classList.remove('hidden');
+    }
+    editingNoteId = noteId;
+    editingCard = { type:'custom', noteId, sourceKey: CUSTOM_LIB_SOURCE_KEY };
+  } else {
+    // ===== Thẻ từ .apkg — dùng override =====
+    els.ccWord.value = card.word || '';
+    els.ccMeaning.value = card.meaning || '';
+    els.ccDefEn.value = card.contextEn || '';
+    els.ccExample.value = card.exampleEn || '';
+    els.ccDict.value = '';   // không override Dictionary
+    if(card.imageRef && state.library.mediaBlobs.get(card.imageRef)){
+      _ccImgObjUrl = URL.createObjectURL(state.library.mediaBlobs.get(card.imageRef));
+      els.ccImagePreview.src = _ccImgObjUrl;
+      els.ccImagePreview.classList.remove('hidden');
+    }
+    editingNoteId = noteId;
+    editingCard = {
+      type: 'apkg',
+      noteId,
+      sourceKey: card.librarySourceKey || state.currentDeckSourceKey,
+    };
+  }
+
+  els.ccTitle.textContent = '✎ Sửa thẻ';
+  els.saveCreateCard.textContent = 'Lưu thay đổi';
+  els.createCardModal.classList.remove('hidden');
+  setTimeout(()=> els.ccWord.focus(), 60);
+}
+function closeCreateCardModal(){
+  els.createCardModal.classList.add('hidden');
+  resetCreateCardForm();
+}
+async function saveCustomCardFromForm(){
+  const word = els.ccWord.value.trim();
+  const meaning = els.ccMeaning.value.trim();
+  if(!word){ els.ccWord.focus(); showToast('Vui lòng nhập từ tiếng Anh.'); return; }
+  if(!meaning){ els.ccMeaning.focus(); showToast('Vui lòng nhập nghĩa tiếng Việt.'); return; }
+
+  const defEn = els.ccDefEn.value.trim();
+  const exampleEn = els.ccExample.value.trim();
+  // ===== NHÁNH OVERRIDE THẺ TỪ .APKG =====
+  if(editingCard && editingCard.type === 'apkg'){
+    const { noteId, sourceKey } = editingCard;
+    const ov = await loadOverrides(sourceKey);
+    if(!ov.cards) ov.cards = {};
+    if(!ov.media) ov.media = {};
+
+    const patch = {
+      word,
+      meaning,
+      contextEn: els.ccDefEn.value.trim(),
+      exampleEn: els.ccExample.value.trim(),
+    };
+
+    const imgFile = els.ccImage.files && els.ccImage.files[0];
+    if(imgFile){
+      const old = ov.cards[noteId] || {};
+      if(old.imageRef && ov.media[old.imageRef]) delete ov.media[old.imageRef];
+      const ext = (imgFile.name.split('.').pop() || 'png').toLowerCase();
+      const key = 'ov_img_' + noteId + '_' + Date.now() + '.' + ext;
+      ov.media[key] = imgFile;
+      patch.imageRef = key;
+    }
+
+    ov.cards[noteId] = Object.assign({}, ov.cards[noteId] || {}, patch);
+    await saveOverrides(sourceKey, ov);
+
+    closeCreateCardModal();
+    await reloadAllLibrariesWithOverrides();
+    showToast('✓ Đã cập nhật thẻ.');
+    sound.complete();
+    return;
+  }
+  // ===== HẾT NHÁNH OVERRIDE =====
+  const dictRaw = els.ccDict.value;
+
+  const data = await loadCustomCardsData();
+  const wasEditing = !!editingNoteId;
+  let savedCard;
+
+  if(wasEditing){
+    const idx = data.cards.findIndex(c => c.noteId === editingNoteId);
+    if(idx < 0){ showToast('Không tìm thấy thẻ để sửa.'); return; }
+    const card = data.cards[idx];
+    card.word = word;
+    card.meaning = meaning;
+    card.defEn = defEn;
+    card.exampleEn = exampleEn;
+    card.dictRaw = dictRaw;
+    card.updatedAt = Date.now();
+
+    const imgFile = els.ccImage.files && els.ccImage.files[0];
+    if(imgFile){
+      if(card.imageRef && data.media[card.imageRef]) delete data.media[card.imageRef];
+      const ext = (imgFile.name.split('.').pop() || 'png').toLowerCase();
+      const key = 'custom_img_' + card.noteId + '_' + Date.now() + '.' + ext;
+      data.media[key] = imgFile;
+      card.imageRef = key;
+    }
+    const audFile = els.ccAudio.files && els.ccAudio.files[0];
+    if(audFile){
+      if(card.audioRef && data.media[card.audioRef]) delete data.media[card.audioRef];
+      const ext = (audFile.name.split('.').pop() || 'mp3').toLowerCase();
+      const key = 'custom_aud_' + card.noteId + '_' + Date.now() + '.' + ext;
+      data.media[key] = audFile;
+      card.audioRef = key;
+    }
+    savedCard = card;
+  } else {
+    const noteId = 'cc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    const card = {
+      noteId, word, meaning, defEn, exampleEn, dictRaw,
+      imageRef: null, audioRef: null,
+      createdAt: Date.now(),
+    };
+    const imgFile = els.ccImage.files && els.ccImage.files[0];
+    if(imgFile){
+      const ext = (imgFile.name.split('.').pop() || 'png').toLowerCase();
+      const key = 'custom_img_' + noteId + '.' + ext;
+      data.media[key] = imgFile;
+      card.imageRef = key;
+    }
+    const audFile = els.ccAudio.files && els.ccAudio.files[0];
+    if(audFile){
+      const ext = (audFile.name.split('.').pop() || 'mp3').toLowerCase();
+      const key = 'custom_aud_' + noteId + '.' + ext;
+      data.media[key] = audFile;
+      card.audioRef = key;
+    }
+    data.cards.push(card);
+    savedCard = card;
+  }
+
+  await saveCustomCardsData(data);
+  closeCreateCardModal();
+  await refreshLibrary();
+
+  if(state.customLib){
+    const deckId = CUSTOM_LIB_SOURCE_KEY + '|' + CUSTOM_DECK_ID;
+    const node = findNodeById(state.library.decksTree, deckId);
+    if(node && node.noteIds.length){
+      openDeck(node);
+      const idx = node.noteIds.indexOf(savedCard.noteId);
+      if(idx >= 0){ state.index = idx; renderCard(); }
+    }
+  }
+
+  showToast(wasEditing ? '✓ Đã cập nhật thẻ.' : '✓ Đã lưu thẻ mới.');
+  sound.complete();
+}
+
+async function deleteCurrentCustomCard(){
+  const card = currentCardEntry();
+  if(!card || !card.isCustomCard) return;
+  if(!confirm('Xóa thẻ này? Không thể hoàn tác.')) return;
+
+  const data = await loadCustomCardsData();
+  const idx = data.cards.findIndex(c => c.noteId === card.noteId);
+  if(idx < 0){ showToast('Không tìm thấy thẻ.'); return; }
+  const [removed] = data.cards.splice(idx, 1);
+  if(removed.imageRef && data.media[removed.imageRef]) delete data.media[removed.imageRef];
+  if(removed.audioRef && data.media[removed.audioRef]) delete data.media[removed.audioRef];
+  await saveCustomCardsData(data);
+
+  const curDeckId = state.currentDeckId;
+  const curIndex = state.index;
+
+  await refreshLibrary();
+
+  const node = findNodeById(state.library.decksTree, curDeckId);
+  if(node && node.noteIds.length){
+    state.currentDeckNode = node;
+    state.order = buildOrder(node);
+    state.index = Math.min(curIndex, node.noteIds.length - 1);
+    renderCard();
+  } else {
+    backToLibrary();
+  }
+  showToast('Đã xóa thẻ.');
+}
+
+function initCreateCardModal(){
+  els.createCardBtn.addEventListener('click', ()=>{
+    sound.unlock();
+    openCreateCardModal();
+  });
+  els.closeCreateModal.addEventListener('click', closeCreateCardModal);
+  els.cancelCreateCard.addEventListener('click', closeCreateCardModal);
+  els.saveCreateCard.addEventListener('click', ()=>{ saveCustomCardFromForm(); });
+
+  els.createCardModal.addEventListener('click', (e)=>{
+    if(e.target === els.createCardModal) closeCreateCardModal();
+  });
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape' && !els.createCardModal.classList.contains('hidden')){
+      closeCreateCardModal();
+    }
+  });
+
+  els.ccImage.addEventListener('change', (e)=>{
+    const file = e.target.files && e.target.files[0];
+    if(_ccImgObjUrl){ URL.revokeObjectURL(_ccImgObjUrl); _ccImgObjUrl = null; }
+    if(!file){
+      els.ccImagePreview.removeAttribute('src');
+      els.ccImagePreview.classList.add('hidden');
+      return;
+    }
+    _ccImgObjUrl = URL.createObjectURL(file);
+    els.ccImagePreview.src = _ccImgObjUrl;
+    els.ccImagePreview.classList.remove('hidden');
+  });
+  els.ccAudio.addEventListener('change', (e)=>{
+    const file = e.target.files && e.target.files[0];
+    if(_ccAudObjUrl){ URL.revokeObjectURL(_ccAudObjUrl); _ccAudObjUrl = null; }
+    if(!file){
+      els.ccAudioPreview.removeAttribute('src');
+      els.ccAudioPreview.classList.add('hidden');
+      return;
+    }
+    _ccAudObjUrl = URL.createObjectURL(file);
+    els.ccAudioPreview.src = _ccAudObjUrl;
+    els.ccAudioPreview.classList.remove('hidden');
+  });
+}
+
 let settingsPop = null;
 function toggleSettings(anchor){
   if(settingsPop){ settingsPop.remove(); settingsPop = null; return; }
@@ -2677,9 +3368,10 @@ function toggleSettings(anchor){
     <div class="settings-row" style="flex-direction:column;align-items:stretch;gap:.45rem;">
       <span class="lbl">Khi lật thẻ, đọc</span>
       <div style="display:flex;gap:.3rem;flex-wrap:wrap;">
-        <button class="settings-chip${state.readBackMode==='meaning'?' is-active':''}" data-readback="meaning" type="button">Nghĩa</button>
+        <button class="settings-chip${state.readBackMode==='meaning'?' is-active':''}" data-readback="meaning" type="button">Từ EN</button>
+        <button class="settings-chip${state.readBackMode==='context'?' is-active':''}" data-readback="context" type="button">Ghi chú</button>
         <button class="settings-chip${state.readBackMode==='example'?' is-active':''}" data-readback="example" type="button">Ví dụ</button>
-        <button class="settings-chip${state.readBackMode==='both'?' is-active':''}" data-readback="both" type="button">Cả hai</button>
+        <button class="settings-chip${state.readBackMode==='both'?' is-active':''}" data-readback="both" type="button">Từ + Ví dụ</button>
         <button class="settings-chip${state.readBackMode==='none'?' is-active':''}" data-readback="none" type="button">Không</button>
       </div>
     </div>
@@ -2732,11 +3424,15 @@ function toggleSettings(anchor){
     });
   });
   pop.querySelector('#clearCacheBtn').addEventListener('click', async ()=>{
-    if(confirm('Xóa toàn bộ tủ sách trên máy này?\n\nTiến trình học (từ đã thuộc, câu đã đặt) cũng sẽ bị xóa. Không thể hoàn tác.')){
+    if(confirm('Xóa toàn bộ tủ sách trên máy này?\n\nThẻ tự tạo, tiến trình học (từ đã thuộc, câu đã đặt) cũng sẽ bị xóa. Không thể hoàn tác.')){
       const idx = (await idbGet('libIndex')) || [];
-      for(const sk of idx){ await idbDelete('lib:' + sk); }
+      for(const sk of idx){
+        await idbDelete('lib:' + sk);
+        await idbDelete(OVERRIDE_PREFIX + sk);      // ← thêm
+      }
       await idbDelete('libIndex');
       await idbDelete('lastLibrary');
+      await idbDelete(CUSTOM_STORE_KEY);
       try{
         Object.keys(localStorage).filter(k=>k.startsWith('btv:')).forEach(k=>localStorage.removeItem(k));
       }catch(e){}
@@ -2762,11 +3458,13 @@ async function tryResume(){
   try{
     await migrateOldCache();
     const libs = await loadAllLibraries();
-    if(libs.length > 0){
-      state.libraries = libs;
-      state.library = buildMergedLibrary(libs);
+    state.libraries = libs;
+    state.customLib = await buildCustomLibrary();
+    rebuildMerged();
+    if(state.library){
       backToLibrary();
-      els.stageMeta.textContent = `${libs.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
+      const count = (state.customLib ? 1 : 0) + state.libraries.length;
+      els.stageMeta.textContent = `${count} cuốn sổ · ${state.library.totalCards} từ vựng`;
       renderDeckList('');
       updateSentencesTabCount();
     }
@@ -2780,7 +3478,7 @@ async function loadSharedDeck(){
     if(!res.ok) return;
     const info = await res.json();
     let seen = null;
-    try{ seen = localStorage.getItem('btv:sharedver'); }catch(e){}
+    try{ seen = localStorage.getItem('btv:sharedver2'); }catch(e){}
     if(seen === String(info.version) && findLibraryBySourceKey(KEY)) return;
     const chunks = [];
     for(let i=0; i<info.parts.length; i++){
@@ -2795,8 +3493,9 @@ async function loadSharedDeck(){
     lib.sourceKey = KEY; // khóa cố định: cập nhật bộ thẻ không mất tiến trình học
     state.libraries = [lib, ...state.libraries.filter(l => l.sourceKey !== KEY)];
     await cacheLibrary(lib);
-    try{ localStorage.setItem('btv:sharedver', String(info.version)); }catch(e){}
-    state.library = buildMergedLibrary(state.libraries);
+    await applyOverrides(lib);
+    try{ localStorage.setItem('btv:sharedver2', String(info.version)); }catch(e){}
+    rebuildMerged();
     backToLibrary();
     els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
     renderDeckList('');
@@ -2818,8 +3517,8 @@ async function loadExtraCards(){
     const byDeck = { '1': cards.map(c => ({ noteId: c.id, card: {
       noteId: c.id, mid: 0, orderNum: null,
       word: c.word, meaning: c.meaning, phonetic: c.phonetic || '', hint: '',
-      wordAudioRef: null, meaningAudioRef: null, exampleAudioRef: null, imageRef: null,
-      explanationParts: c.example ? ['', esc(c.example)] : [], dictionaryHtml: ''
+      wordAudioRef: null, meaningAudioRef: null, contextAudioRef: null, exampleAudioRef: null, imageRef: null,
+      contextEn: '', exampleEn: c.example || '', dictionaryHtml: ''
     }})) };
     const lib = {
       decksTree: buildDeckTree({ '1': { name:'Thẻ mới thêm' } }, byDeck),
@@ -2827,7 +3526,7 @@ async function loadExtraCards(){
       fileName: 'Thẻ mới thêm', totalCards: cards.length, totalDecks: 1,
     };
     state.libraries = [...state.libraries.filter(l => l.sourceKey !== KEY), lib];
-    state.library = buildMergedLibrary(state.libraries);
+    rebuildMerged();
     backToLibrary();
     els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
     renderDeckList('');
@@ -2852,6 +3551,7 @@ initSidebarResize();
 initStudyControls();
 initSentenceAndTabs();
 initSettings();
+initCreateCardModal();
 tryResume().then(loadSharedDeck).then(loadExtraCards);
 
 })();
