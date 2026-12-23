@@ -3514,17 +3514,22 @@ async function loadExtraCards(){
     if(!res.ok) return;
     const { cards } = await res.json();
     if(!cards.length) return;
+    const media = new Map();
+    await Promise.all(cards.flatMap(c => [c.image, c.audio]).filter(Boolean).map(async n => {
+      try{ const r = await fetch('media/' + n); if(r.ok) media.set(n, await r.blob()); }catch(e){}
+    }));
     const byDeck = { '1': cards.map(c => ({ noteId: c.id, card: {
       noteId: c.id, mid: 0, orderNum: null,
       word: c.word, meaning: c.meaning, phonetic: c.phonetic || '', hint: '',
-      wordAudioRef: null, meaningAudioRef: null, contextAudioRef: null, exampleAudioRef: null, imageRef: null,
-      contextEn: '', exampleEn: c.example || '', dictionaryHtml: ''
+      wordAudioRef: c.audio || null, meaningAudioRef: null, contextAudioRef: null, exampleAudioRef: null, imageRef: c.image || null,
+      contextEn: c.defEn || '', exampleEn: c.exampleEn || c.example || '', dictionaryHtml: prepareCustomDict(c.dictRaw || '')
     }})) };
     const lib = {
       decksTree: buildDeckTree({ '1': { name:'Thẻ mới thêm' } }, byDeck),
-      cardsByDeckId: byDeck, mediaBlobs: new Map(), sourceKey: KEY,
+      cardsByDeckId: byDeck, mediaBlobs: media, sourceKey: KEY,
       fileName: 'Thẻ mới thêm', totalCards: cards.length, totalDecks: 1,
     };
+    await applyOverrides(lib);
     state.libraries = [...state.libraries.filter(l => l.sourceKey !== KEY), lib];
     rebuildMerged();
     backToLibrary();

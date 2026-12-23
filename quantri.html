@@ -5,8 +5,10 @@
 <label>Repository (tên-bạn/tên-repo)<input id="repo"></label>
 <label>GitHub token<input id="token" type="password" autocomplete="off"></label>
 <h2>Thêm một thẻ</h2>
-<label>Từ<input id="word"></label><label>Nghĩa<input id="meaning"></label>
-<label>Phiên âm<input id="phonetic"></label><label>Ví dụ<textarea id="example"></textarea></label>
+<label>Từ tiếng Anh *<input id="word"></label><label>Nghĩa tiếng Việt *<input id="meaning"></label>
+<label>Nghĩa tiếng Anh<textarea id="defEn" rows="2"></textarea></label><label>Ví dụ tiếng Anh<textarea id="exampleEn" rows="2"></textarea></label>
+<label>Ảnh minh họa<input id="image" type="file" accept="image/*"></label><label>Âm thanh<input id="audio" type="file" accept="audio/*"></label>
+<label>Đọc thêm (từ điển)<textarea id="dictRaw" rows="4" placeholder="Có thể dùng &lt;b&gt;, &lt;i&gt;, &lt;br&gt;, &lt;ul&gt;, &lt;li&gt;"></textarea></label>
 <button id="add">Đăng thẻ</button> <button id="show">Xem thẻ đã đăng</button>
 <ul id="list"></ul>
 <h2>Thay bộ thẻ .apkg</h2>
@@ -39,13 +41,13 @@ async function readCards(sha){
     return JSON.parse(new TextDecoder().decode(bytes)).cards;
   }catch(e){ if(e.status===404) return []; throw e; }
 }
-const saveCards=(sha,cards,m)=>commit(sha,[{path:'extra.json',content:JSON.stringify({cards})}],m);
 function render(cards){
   $('list').replaceChildren(...cards.map(c=>{
     const li=document.createElement('li'), b=document.createElement('button');
     li.textContent=c.word+': '+c.meaning+' '; b.textContent='Xóa';
     b.onclick=()=>run(async()=>{const s=await head(), left=(await readCards(s)).filter(x=>x.id!==c.id);
-      await saveCards(s,left,'Xóa thẻ'); render(left); say('Đã xóa.');});
+      const gone=[c.image,c.audio].filter(Boolean).map(n=>({path:'media/'+n,sha:null}));
+      await commit(s,[...gone,{path:'extra.json',content:JSON.stringify({cards:left})}],'Xóa thẻ'); render(left); say('Đã xóa.');});
     li.append(b); return li;}));
 }
 async function run(job){
@@ -55,11 +57,20 @@ async function run(job){
 }
 $('show').onclick=()=>run(async()=>{const c=await readCards(await head()); render(c); say(c.length+' thẻ.');});
 $('add').onclick=()=>run(async()=>{
-  const card={id:Date.now()}; for(const k of ['word','meaning','phonetic','example']) card[k]=$(k).value.trim();
+  const card={id:Date.now()}, keys=['word','meaning','defEn','exampleEn','dictRaw'];
+  for(const k of keys) card[k]=$(k).value.trim();
   if(!card.word||!card.meaning) return say('Cần nhập cả từ và nghĩa.');
+  const files=[];
+  for(const k of ['image','audio']){
+    const f=$(k).files[0]; if(!f) continue;
+    say('Đang tải tệp lên…');
+    const blob=await api('/git/blobs',{content:await b64(f),encoding:'base64'});
+    card[k]=card.id+'_'+k+'.'+f.name.split('.').pop().toLowerCase();
+    files.push({path:'media/'+card[k],sha:blob.sha});
+  }
   const s=await head(), cards=[...await readCards(s),card];
-  await saveCards(s,cards,'Thêm thẻ'); render(cards);
-  for(const k of ['word','meaning','phonetic','example']) $(k).value='';
+  await commit(s,[...files,{path:'extra.json',content:JSON.stringify({cards})}],'Thêm thẻ'); render(cards);
+  for(const k of [...keys,'image','audio']) $(k).value='';
   say('Đã đăng. Mọi người sẽ thấy sau vài phút.');
 });
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob);});
