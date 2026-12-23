@@ -2166,17 +2166,21 @@ function renderConstellation(){
 
 /* ==== Playback helpers ==== */
 let currentObjectUrl = null;
-function englishVoice(){
+// Câu ví dụ đọc bằng Ryan, các phần tiếng Anh còn lại đọc bằng Sonia
+function englishVoice(value){
   if(!('speechSynthesis' in window)) return null;
-  return window.speechSynthesis.getVoices().find(v => /sonia/i.test(v.name) && /en[-_]GB/i.test(v.lang)) || null;
+  const card = currentCardEntry();
+  const isExample = !!card && !!value && (value === card.exampleEn || value === card.exampleAudioRef);
+  const name = isExample ? /ryan/i : /sonia/i;
+  return window.speechSynthesis.getVoices().find(v => name.test(v.name) && /en[-_]GB/i.test(v.lang)) || null;
 }
 if('speechSynthesis' in window) window.speechSynthesis.getVoices(); // nạp sẵn danh sách giọng
-// Có Sonia thì đọc bằng Sonia, trừ tệp âm thanh do người dùng tự đính kèm
-function preferSonia(filename){ return !!englishVoice() && !/^custom_|_audio\./.test(filename || ''); }
+// Máy có giọng này thì đọc bằng giọng đó, trừ tệp âm thanh do người dùng tự đính kèm
+function preferSonia(filename){ return !!englishVoice(filename) && !/^custom_|_audio\./.test(filename || ''); }
 function setVoice(u, lang){
   if(!lang.startsWith('en')) return;
   u.lang = 'en-GB';
-  const v = englishVoice(); if(v) u.voice = v;
+  const v = englishVoice(u.text); if(v) u.voice = v;
 }
 function playFile(filename){
   if(preferSonia(filename)) return false;
