@@ -2166,13 +2166,15 @@ function renderConstellation(){
 
 /* ==== Playback helpers ==== */
 let currentObjectUrl = null;
-// Câu ví dụ đọc bằng Ryan, các phần tiếng Anh còn lại đọc bằng Sonia
+// Câu ví dụ đọc bằng Ryan, các phần tiếng Anh còn lại đọc bằng Bella hoặc Libby
 function englishVoice(value){
   if(!('speechSynthesis' in window)) return null;
   const card = currentCardEntry();
   const isExample = !!card && !!value && (value === card.exampleEn || value === card.exampleAudioRef);
-  const name = isExample ? /ryan/i : /sonia/i;
-  return window.speechSynthesis.getVoices().find(v => name.test(v.name) && /en[-_]GB/i.test(v.lang)) || null;
+  const voices = window.speechSynthesis.getVoices().filter(v => /en[-_]GB/i.test(v.lang));
+  const names = isExample ? [/ryan/i] : [/bella/i, /libby/i]; // không có Bella thì dùng Libby
+  for(const n of names){ const v = voices.find(x => n.test(x.name)); if(v) return v; }
+  return null;
 }
 if('speechSynthesis' in window) window.speechSynthesis.getVoices(); // nạp sẵn danh sách giọng
 // Máy có giọng này thì đọc bằng giọng đó, trừ tệp âm thanh do người dùng tự đính kèm
