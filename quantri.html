@@ -1,19 +1,144 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Đăng thẻ cho mọi người</title>
-<style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;max-width:34rem;margin:2rem auto;padding:0 1rem}input,textarea,button{font:inherit;padding:.4rem;box-sizing:border-box}input:not([type=file]),textarea{width:100%}label{display:block;margin:.5rem 0}#msg{position:sticky;bottom:0;background:Canvas;padding:.5rem 0;font-weight:600}</style></head><body>
-<h1>Đăng thẻ cho mọi người</h1>
-<label>Repository (tên-bạn/tên-repo)<input id="repo"></label>
-<label>GitHub token<input id="token" type="password" autocomplete="off"></label>
-<h2>Thêm một thẻ</h2>
-<label>Từ tiếng Anh *<input id="word"></label><label>Nghĩa tiếng Việt *<input id="meaning"></label>
-<label>Nghĩa tiếng Anh<textarea id="defEn" rows="2"></textarea></label><label>Ví dụ tiếng Anh<textarea id="exampleEn" rows="2"></textarea></label>
-<label>Ảnh minh họa<input id="image" type="file" accept="image/*"></label><label>Âm thanh<input id="audio" type="file" accept="audio/*"></label>
-<label>Đọc thêm (từ điển)<textarea id="dictRaw" rows="4" placeholder="Có thể dùng &lt;b&gt;, &lt;i&gt;, &lt;br&gt;, &lt;ul&gt;, &lt;li&gt;"></textarea></label>
-<button id="add">Đăng thẻ</button> <button id="show">Xem thẻ đã đăng</button>
+<style>
+:root{
+  --bg-0:#03040a; --bg-1:#05060d; --bg-2:#0a0e1c; --bg-3:#121a30;
+  --ink:#f1ecdf; --ink-dim:#9aa1b8; --ink-faint:#5f6680;
+  --gold:#cda86a; --gold-bright:#e6c583; --gold-dim:rgba(205,168,106,.32);
+  --panel:rgba(11,15,27,.85); --panel-soft:rgba(15,20,34,.5);
+  --panel-border:rgba(224,206,168,.14); --line:rgba(224,206,168,.1);
+  --shadow-glow:0 0 0 1px var(--panel-border), 0 18px 60px -22px rgba(0,0,0,.8), 0 0 40px -18px rgba(205,168,106,.25);
+  --radius-l:20px; --radius-m:14px; --radius-s:9px;
+  --serif:'EB Garamond', 'GaramondPremrPro', 'Times New Roman', serif;
+  --sans:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --sbw:290px;
+}
+.modal-overlay{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(3,4,10,.75);backdrop-filter:blur(6px);
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:2rem 1rem;overflow-y:auto;
+}
+.modal-panel{
+  width:min(580px,100%);
+  max-height:calc(100vh - 4rem);
+  background:var(--panel);
+  border:1px solid var(--panel-border);
+  border-radius:var(--radius-l);
+  box-shadow:var(--shadow-glow);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  margin:auto;
+}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.1rem 1.3rem;
+  border-bottom:1px solid var(--line);
+  flex-shrink:0;
+}
+.modal-head h3{
+  font-family:var(--serif);font-style:italic;font-weight:500;
+  color:var(--gold);font-size:1.15rem;
+}
+.modal-close{
+  width:30px;height:30px;border-radius:50%;
+  color:var(--ink-faint);font-size:1rem;
+  display:flex;align-items:center;justify-content:center;
+  transition:color .2s;
+}
+.modal-close:hover{color:var(--gold-bright);}
+.modal-body{
+  padding:1.2rem 1.3rem;
+  overflow-y:auto;
+  display:flex;flex-direction:column;gap:.9rem;
+  scrollbar-width:thin;scrollbar-color:var(--gold-dim) transparent;
+}
+.modal-body::-webkit-scrollbar{width:7px;}
+.modal-body::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:10px;}
+.field{display:flex;flex-direction:column;gap:.35rem;}
+.field-label{color:var(--ink-dim);font-size:.8rem;letter-spacing:.02em;}
+.field-label .req{color:var(--gold);margin-left:.15em;}
+.field input[type="text"],
+.field textarea{
+  width:100%;
+  background:rgba(255,255,255,.035);
+  border:1px solid var(--panel-border);
+  border-radius:var(--radius-s);
+  padding:.6rem .8rem;
+  color:var(--ink);font-size:.88rem;
+  font-family:var(--sans);line-height:1.5;
+  resize:vertical;
+}
+.field input[type="text"]:focus,
+.field textarea:focus{border-color:var(--gold-dim);outline:none;}
+.field input[type="text"]::placeholder,
+.field textarea::placeholder{color:var(--ink-faint);}
+.field input[type="file"]{color:var(--ink-dim);font-size:.82rem;padding:.2rem 0;}
+.field input[type="file"]::file-selector-button{
+  font-family:inherit;padding:.45rem .9rem;border-radius:100px;
+  border:1px solid var(--panel-border);
+  background:rgba(255,255,255,.03);
+  color:var(--ink-dim);font-size:.8rem;
+  cursor:pointer;margin-right:.6rem;
+  transition:color .2s, border-color .2s;
+}
+.field input[type="file"]::file-selector-button:hover{
+  color:var(--gold-bright);border-color:var(--gold-dim);
+}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;}
+.cc-preview-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;}
+.cc-preview-img{max-width:140px;max-height:100px;border-radius:var(--radius-s);opacity:.92;border:1px solid var(--panel-border);}
+.cc-preview-audio{flex:1;min-width:200px;max-width:340px;height:34px;}
+.field-hint{color:var(--ink-faint);font-size:.72rem;font-style:italic;font-family:var(--serif);margin-top:.15rem;}
+.modal-foot{
+  padding:1rem 1.3rem;
+  border-top:1px solid var(--line);
+  display:flex;justify-content:flex-end;gap:.8rem;
+  flex-shrink:0;
+  background:rgba(0,0,0,.15);
+}
+.link-btn{color:var(--ink-faint);font-size:.86rem;transition:color .2s;}
+.link-btn:hover{color:var(--gold-bright);}
+.save-sentence-btn{padding:.5rem 1rem;border-radius:100px;border:1px solid var(--gold-dim);color:var(--gold-bright);font-size:.82rem;background:rgba(205,168,106,.08);transition:background .2s,transform .2s;}
+.save-sentence-btn:hover{background:rgba(205,168,106,.16);}
+.save-sentence-btn:active{transform:scale(.97);}
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,var(--bg-3),var(--bg-1) 65%) fixed;color:var(--ink);font:15px/1.5 var(--sans);padding:2rem 1rem}
+button{font-family:var(--sans);cursor:pointer;background:none;border:0}button:disabled{opacity:.45;cursor:wait}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:600px;margin:auto;display:grid;gap:1.25rem}
+.wrap .modal-panel{width:100%;max-width:none;max-height:none;margin:0;animation:none;transform:none;opacity:1}
+.wrap .modal-body{max-height:none;overflow:visible}
+.wrap .modal-head h3{margin:0}
+.field input[type="password"]{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius-s);color:var(--ink);padding:.6rem .75rem;font:inherit}
+.save-sentence-btn{border:1px solid var(--gold-dim);background:rgba(205,168,106,.08)}
+#list{list-style:none;margin:0;padding:0}#list li{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding:.5rem 0;overflow-wrap:anywhere}
+#msg{position:sticky;bottom:1rem;margin:0;text-align:center;color:var(--gold-bright);background:var(--bg-2);border-radius:100px;padding:.5rem 1rem}#msg:empty{display:none}
+.modal-foot:empty{display:none}
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet"></head><body>
+<main class="wrap">
+<section class="modal-panel"><header class="modal-head"><h3>Kết nối GitHub</h3></header><div class="modal-body">
+<label class="field"><span class="field-label">Repository (tên-bạn/tên-repo)</span><input id="repo" type="text" autocomplete="off"></label>
+<label class="field"><span class="field-label">GitHub token</span><input id="token" type="password" autocomplete="off"></label>
+</div><footer class="modal-foot"></footer></section>
+<section class="modal-panel"><header class="modal-head"><h3>✎ Tạo thẻ mới</h3></header><div class="modal-body">
+<label class="field"><span class="field-label">Từ tiếng Anh<span class="req">*</span></span><input id="word" type="text" autocomplete="off"></label>
+<label class="field"><span class="field-label">Nghĩa tiếng Việt<span class="req">*</span></span><input id="meaning" type="text" autocomplete="off"></label>
+<label class="field"><span class="field-label">Nghĩa tiếng Anh</span><textarea id="defEn" rows="2"></textarea></label>
+<label class="field"><span class="field-label">Ví dụ tiếng Anh</span><textarea id="exampleEn" rows="2"></textarea></label>
+<div class="field-row"><label class="field"><span class="field-label">Ảnh minh họa</span><input id="image" type="file" accept="image/*"></label>
+<label class="field"><span class="field-label">Âm thanh</span><input id="audio" type="file" accept="audio/*"></label>
+</div>
+<label class="field"><span class="field-label">Đọc thêm (từ điển)</span><textarea id="dictRaw" rows="4" placeholder="Có thể dùng &lt;b&gt;, &lt;i&gt;, &lt;br&gt;, &lt;ul&gt;, &lt;li&gt;"></textarea></label>
 <ul id="list"></ul>
-<h2>Thay bộ thẻ .apkg</h2>
-<input type="file" id="apkg" accept=".apkg"> <button id="pub">Đăng bộ thẻ</button>
+</div><footer class="modal-foot"><button class="link-btn" id="show" type="button">Xem thẻ đã đăng</button><button class="save-sentence-btn" id="add" type="button">Đăng thẻ</button></footer></section>
+<section class="modal-panel"><header class="modal-head"><h3>Thay bộ thẻ .apkg</h3></header><div class="modal-body">
+<label class="field"><span class="field-label">Tệp bộ thẻ</span><input id="apkg" type="file" accept=".apkg"></label>
+</div><footer class="modal-foot"><button class="save-sentence-btn" id="pub" type="button">Đăng bộ thẻ</button></footer></section>
 <p id="msg" role="status"></p>
+</main>
 <script>
 const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
 if(location.hostname.endsWith('.github.io')) $('repo').value=location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]||location.hostname);
@@ -44,7 +169,7 @@ async function readCards(sha){
 function render(cards){
   $('list').replaceChildren(...cards.map(c=>{
     const li=document.createElement('li'), b=document.createElement('button');
-    li.textContent=c.word+': '+c.meaning+' '; b.textContent='Xóa';
+    li.textContent=c.word+': '+c.meaning+' '; b.textContent='Xóa'; b.className='link-btn';
     b.onclick=()=>run(async()=>{const s=await head(), left=(await readCards(s)).filter(x=>x.id!==c.id);
       const gone=[c.image,c.audio].filter(Boolean).map(n=>({path:'media/'+n,sha:null}));
       await commit(s,[...gone,{path:'extra.json',content:JSON.stringify({cards:left})}],'Xóa thẻ'); render(left); say('Đã xóa.');});
