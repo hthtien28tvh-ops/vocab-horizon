@@ -2772,6 +2772,42 @@ async function tryResume(){
     }
   }catch(e){}
 }
+/* ===== BỘ THẺ DÙNG CHUNG (deck.json nằm cạnh index.html) ===== */
+async function loadSharedDeck(){
+  const KEY = 'shared::deck';
+  try{
+    const res = await fetch('deck.json', { cache:'no-store' });
+    if(!res.ok) return;
+    const info = await res.json();
+    let seen = null;
+    try{ seen = localStorage.getItem('btv:sharedver'); }catch(e){}
+    if(seen === String(info.version) && findLibraryBySourceKey(KEY)) return;
+    const chunks = [];
+    for(let i=0; i<info.parts.length; i++){
+      setLoading(true, `Đang tải bộ thẻ… (${i+1}/${info.parts.length})`, Math.round(i/info.parts.length*100));
+      const r = await fetch(info.parts[i] + '?v=' + info.version);
+      if(!r.ok) throw new Error('missing part');
+      chunks.push(await r.blob());
+    }
+    const file = new File(chunks, info.name);
+    if(file.size !== info.size) throw new Error('size mismatch');
+    const lib = await parseApkgFile(file, (t,pct)=> setLoading(true, t, pct));
+    lib.sourceKey = KEY; // khóa cố định: cập nhật bộ thẻ không mất tiến trình học
+    state.libraries = [lib, ...state.libraries.filter(l => l.sourceKey !== KEY)];
+    await cacheLibrary(lib);
+    try{ localStorage.setItem('btv:sharedver', String(info.version)); }catch(e){}
+    state.library = buildMergedLibrary(state.libraries);
+    backToLibrary();
+    els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
+    renderDeckList('');
+    updateSentencesTabCount();
+  }catch(e){
+    showToast('Chưa tải được bộ thẻ mới. Hãy tải lại trang sau vài phút.');
+  }finally{
+    setLoading(false);
+  }
+}
+
 window.addEventListener('beforeunload', (e)=>{
   if(_dirty){
     e.preventDefault();
@@ -2789,7 +2825,7 @@ initSidebarResize();
 initStudyControls();
 initSentenceAndTabs();
 initSettings();
-tryResume();
+tryResume().then(loadSharedDeck);
 
 })();
 </script>
