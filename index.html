@@ -143,7 +143,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 </div>
 <label class="field"><span class="field-label">Đọc thêm (từ điển)</span><textarea id="dictRaw" rows="4" placeholder="Có thể dùng &lt;b&gt;, &lt;i&gt;, &lt;br&gt;, &lt;ul&gt;, &lt;li&gt;"></textarea></label>
 <ul id="list" hidden></ul>
-</div><footer class="modal-foot"><button class="link-btn" id="show" type="button">Xem thẻ đã đăng</button><button class="link-btn" id="cancel" type="button" hidden>Hủy sửa</button><button class="save-sentence-btn" id="add" type="button">Đăng thẻ</button></footer></section>
+</div><footer class="modal-foot"><button class="link-btn" id="show" type="button">Xem bộ thẻ</button><button class="link-btn" id="cancel" type="button" hidden>Hủy sửa</button><button class="save-sentence-btn" id="add" type="button">Đăng thẻ</button></footer></section>
 <section class="modal-panel"><header class="modal-head"><h3>Thay bộ thẻ .apkg</h3></header><div class="modal-body">
 <label class="field"><span class="field-label">Tệp bộ thẻ</span><input id="apkg" type="file" accept=".apkg"></label>
 </div><footer class="modal-foot"><button class="save-sentence-btn" id="pub" type="button">Đăng bộ thẻ</button></footer></section>
@@ -243,7 +243,7 @@ async function run(job){
   document.querySelectorAll('button').forEach(b=>b.disabled=false);
 }
 $('show').onclick=()=>{
-  const hide=()=>{$('list').hidden=true; $('show').textContent='Xem thẻ đã đăng';};
+  const hide=()=>{$('list').hidden=true; $('show').textContent='Xem bộ thẻ';};
   if(!$('list').hidden) return hide();
   run(async()=>{const c=await readCards(await head()); render(c); $('list').hidden=false; $('show').textContent='Ẩn danh sách'; say(c.length+' thẻ. Bấm vào tên bộ để mở.');});
 };
