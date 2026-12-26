@@ -495,6 +495,8 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
   *{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important;}
 }
 #frontMain ul,#backMain ul,#ctxEnText ul,#exEnText ul,#frontMain ol,#backMain ol,#ctxEnText ol,#exEnText ol{display:inline-block;text-align:left;margin:.25rem 0;padding-left:1.4rem}
+/* loại từ đứng cạnh từ */
+.pos-tag{font-size:.45em;font-weight:400;margin-left:.35em;white-space:nowrap;color:var(--gold-bright)}
 </style>
 </head>
 <body>
@@ -2286,6 +2288,13 @@ function rich(t){ return sanitizeDictHtml(String(t || '').replace(/\s*(<\/?(?:ul
 function plainText(t){
   return new DOMParser().parseFromString(String(t || '').replace(/<br\s*\/?>|\r?\n/gi,' '), 'text/html').body.textContent;
 }
+function movePos(main, sub){
+  const tag = sub.firstElementChild;
+  if(!tag || tag.tagName !== 'I' || sub.firstChild !== tag || !/^\(.*\)$/.test(tag.textContent)) return;
+  tag.className = 'pos-tag';
+  if(tag.nextSibling && tag.nextSibling.nodeName === 'BR') tag.nextSibling.remove();
+  main.append(tag);
+}
 function renderCard(){
   cancelPlayback();
   const card = currentCardEntry();
@@ -2298,12 +2307,14 @@ function renderCard(){
   const backSlot = state.direction === 'e2v' ? meaningSlot : wordSlot;
   els.frontMain.innerHTML = rich(frontSlot.text) || '—';
   els.frontSub.innerHTML = rich(frontSlot.sub) || '';
+  movePos(els.frontMain, els.frontSub);
   const showHint = state.direction === 'v2e' && card.hint;
   els.hintBtn.hidden = !showHint;
   els.cardHint.hidden = true;
   els.cardHint.innerHTML = rich(card.hint) || '';
   els.backMain.innerHTML = rich(backSlot.text) || '—';
   els.backSub.innerHTML = rich(backSlot.sub) || '';
+  movePos(els.backMain, els.backSub);
 
   if(card.imageRef && state.library.mediaBlobs.get(card.imageRef)){
     const blob = state.library.mediaBlobs.get(card.imageRef);
@@ -3158,13 +3169,13 @@ function openCreateCardModal(){
 }
 const ccEl = (id) => document.getElementById(id);
 function fillPosPhonetic(value){
-  const m = String(value || '').match(/^<i>\((.*?)\)<\/i>\s*([\s\S]*)$/);
+  const m = String(value || '').match(/^<i>\((.*?)\)<\/i>\s*(?:<br>)?\s*([\s\S]*)$/);
   ccEl('ccPos').value = m ? m[1] : '';
   ccEl('ccPhonetic').value = m ? m[2] : (value || '');
 }
 function readPosPhonetic(){
   const pos = ccEl('ccPos').value.trim();
-  return [pos ? '<i>(' + pos + ')</i>' : '', ccEl('ccPhonetic').value.trim()].filter(Boolean).join(' ');
+  return [pos ? '<i>(' + pos + ')</i>' : '', ccEl('ccPhonetic').value.trim()].filter(Boolean).join('<br>');
 }
 async function openEditCardModal(noteId){
   const card = currentCardEntry();
@@ -3603,7 +3614,7 @@ async function loadExtraCards(){
     for(const [name, list] of groups){
     const byDeck = { '1': list.map(c => ({ noteId: c.id, card: {
       noteId: c.id, mid: 0, orderNum: null,
-      word: c.word, meaning: c.meaning, phonetic: [c.pos ? '<i>(' + c.pos + ')</i>' : '', c.phonetic].filter(Boolean).join(' '), hint: '',
+      word: c.word, meaning: c.meaning, phonetic: [c.pos ? '<i>(' + c.pos + ')</i>' : '', c.phonetic].filter(Boolean).join('<br>'), hint: '',
       wordAudioRef: c.audio || null, meaningAudioRef: null, contextAudioRef: null, exampleAudioRef: null, imageRef: c.image || null,
       contextEn: c.defEn || '', exampleEn: c.exampleEn || c.example || '', dictionaryHtml: prepareCustomDict(c.dictRaw || '')
     }})) };
