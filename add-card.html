@@ -137,10 +137,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 </div>
 <label class="field"><span class="field-label">Đọc thêm (từ điển)</span><textarea id="dictRaw" rows="4" placeholder="Có thể dùng &lt;b&gt;, &lt;i&gt;, &lt;br&gt;, &lt;ul&gt;, &lt;li&gt;"></textarea></label>
 <ul id="list"></ul>
-</div><footer class="modal-foot"><button class="link-btn" id="show" type="button">Xem thẻ đã đăng</button><button class="save-sentence-btn" id="add" type="button">Đăng thẻ</button></footer></section>
+</div><footer class="modal-foot"><button class="link-btn" id="show" type="button">Xem thẻ đã đăng</button><button class="link-btn" id="cancel" type="button" hidden>Hủy sửa</button><button class="save-sentence-btn" id="add" type="button">Đăng thẻ</button></footer></section>
 <section class="modal-panel"><header class="modal-head"><h3>Thay bộ thẻ .apkg</h3></header><div class="modal-body">
 <label class="field"><span class="field-label">Tệp bộ thẻ</span><input id="apkg" type="file" accept=".apkg"></label>
 </div><footer class="modal-foot"><button class="save-sentence-btn" id="pub" type="button">Đăng bộ thẻ</button></footer></section>
+<section class="modal-panel"><header class="modal-head"><h3>Sửa bộ thẻ</h3></header><div class="modal-body">
+<label class="field"><span class="field-label">Bộ cần sửa</span><input id="oldDeck" type="text" list="decks" autocomplete="off"></label>
+<label class="field"><span class="field-label">Tên mới (trùng bộ khác thì gộp vào bộ đó)</span><input id="newDeck" type="text" autocomplete="off"></label>
+</div><footer class="modal-foot"><button class="link-btn" id="delDeck" type="button">Xóa cả bộ</button><button class="save-sentence-btn" id="rename" type="button">Đổi tên</button></footer></section>
 <p id="msg" role="status"></p>
 </main>
 <script>
@@ -181,8 +185,46 @@ function render(cards){
     b.onclick=()=>run(async()=>{const s=await head(), left=(await readCards(s)).filter(x=>x.id!==c.id);
       const gone=[c.image,c.audio].filter(Boolean).map(n=>({path:'media/'+n,sha:null}));
       await commit(s,[...gone,{path:'extra.json',content:JSON.stringify({cards:left})}],'Xóa thẻ'); render(left); say('Đã xóa.');});
-    li.append(b); return li;}));
+    const e=document.createElement('button'); e.textContent='Sửa'; e.className='link-btn'; e.type='button';
+    e.onclick=()=>startEdit(c);
+    li.append(e,b); return li;}));
 }
+const keys=['deck','word','phonetic','meaning','defEn','exampleEn','dictRaw'];
+let editing=null;
+function startEdit(c){
+  editing=c.id;
+  for(const k of keys) $(k).value=c[k]||(k==='exampleEn'?c.example||'':k==='deck'?deckOf(c):'');
+  $('image').value=$('audio').value='';
+  $('add').textContent='Lưu thay đổi'; $('cancel').hidden=false;
+  $('deck').scrollIntoView({behavior:'smooth',block:'center'});
+  say('Đang sửa "'+c.word.replace(/<[^>]*>/g,'')+'". Không chọn ảnh hoặc âm thanh mới thì giữ tệp cũ.');
+}
+function stopEdit(){
+  editing=null; $('add').textContent='Đăng thẻ'; $('cancel').hidden=true;
+  for(const k of [...keys,'image','audio']) if(k!=='deck') $(k).value='';
+}
+$('cancel').onclick=()=>{stopEdit(); say('');};
+const cardsFile=cards=>({path:'extra.json',content:JSON.stringify({cards})});
+const mediaGone=cards=>cards.flatMap(c=>[c.image,c.audio]).filter(Boolean).map(n=>({path:'media/'+n,sha:null}));
+$('rename').onclick=()=>run(async()=>{
+  const from=$('oldDeck').value.trim(), to=$('newDeck').value.trim();
+  if(!from||!to) return say('Cần chọn bộ và nhập tên mới.');
+  const s=await head(), cards=await readCards(s), hit=cards.filter(c=>deckOf(c)===from);
+  if(!hit.length) return say('Không tìm thấy bộ này.');
+  hit.forEach(c=>c.deck=to);
+  await commit(s,[cardsFile(cards)],'Đổi tên bộ thẻ'); render(cards); stopEdit();
+  $('oldDeck').value=$('newDeck').value=''; say('Đã đổi '+hit.length+' thẻ sang bộ "'+to+'".');
+});
+$('delDeck').onclick=()=>run(async()=>{
+  const name=$('oldDeck').value.trim();
+  const s=await head(), cards=await readCards(s), gone=cards.filter(c=>deckOf(c)===name);
+  if(!gone.length) return say('Không tìm thấy bộ này.');
+  if($('delDeck').dataset.sure!==name){ $('delDeck').dataset.sure=name; return say('Sẽ xóa '+gone.length+' thẻ. Bấm "Xóa cả bộ" lần nữa để xác nhận.'); }
+  delete $('delDeck').dataset.sure;
+  const left=cards.filter(c=>deckOf(c)!==name);
+  await commit(s,[...mediaGone(gone),cardsFile(left)],'Xóa bộ thẻ'); render(left); stopEdit();
+  $('oldDeck').value=''; say('Đã xóa bộ.');
+});
 async function run(job){
   const buttons=document.querySelectorAll('button'); buttons.forEach(b=>b.disabled=true); say('Đang xử lý…');
   try{await job();}catch(e){say(e.message);}
@@ -190,21 +232,24 @@ async function run(job){
 }
 $('show').onclick=()=>run(async()=>{const c=await readCards(await head()); render(c); say(c.length+' thẻ.');});
 $('add').onclick=()=>run(async()=>{
-  const card={id:Date.now()}, keys=['deck','word','phonetic','meaning','defEn','exampleEn','dictRaw'];
-  for(const k of keys) card[k]=$(k).value.trim();
+  const card={}; for(const k of keys) card[k]=$(k).value.trim();
   if(!card.deck||!card.word||!card.meaning) return say('Cần nhập bộ thẻ, từ và nghĩa.');
-  const files=[];
+  const id=editing||Date.now(), files=[], added={};
   for(const k of ['image','audio']){
     const f=$(k).files[0]; if(!f) continue;
     say('Đang tải tệp lên…');
     const blob=await api('/git/blobs',{content:await b64(f),encoding:'base64'});
-    card[k]=card.id+'_'+k+'.'+f.name.split('.').pop().toLowerCase();
-    files.push({path:'media/'+card[k],sha:blob.sha});
+    added[k]=id+'_'+k+'_'+Date.now()+'.'+f.name.split('.').pop().toLowerCase();
+    files.push({path:'media/'+added[k],sha:blob.sha});
   }
-  const s=await head(), cards=[...await readCards(s),card];
-  await commit(s,[...files,{path:'extra.json',content:JSON.stringify({cards})}],'Thêm thẻ'); render(cards);
-  for(const k of [...keys,'image','audio']) if(k!=='deck') $(k).value='';
-  say('Đã đăng. Mọi người sẽ thấy sau vài phút.');
+  const s=await head(), cards=await readCards(s), at=cards.findIndex(c=>c.id===id);
+  if(editing&&at<0) return say('Thẻ này đã bị xóa.');
+  const old=at<0?{}:cards[at], next={...old,...card,...added,id};
+  delete next.example;
+  for(const k of Object.keys(added)) if(old[k]) files.push({path:'media/'+old[k],sha:null});
+  if(at<0) cards.push(next); else cards[at]=next;
+  await commit(s,[...files,cardsFile(cards)],editing?'Sửa thẻ':'Thêm thẻ'); render(cards);
+  const done=editing?'Đã lưu.':'Đã đăng.'; stopEdit(); say(done+' Mọi người sẽ thấy sau vài phút.');
 });
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob);});
 $('pub').onclick=()=>run(async()=>{
