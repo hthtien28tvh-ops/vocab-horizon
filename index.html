@@ -3580,7 +3580,7 @@ async function loadExtraCards(){
     for(const [name, list] of groups){
     const byDeck = { '1': list.map(c => ({ noteId: c.id, card: {
       noteId: c.id, mid: 0, orderNum: null,
-      word: c.word, meaning: c.meaning, phonetic: c.phonetic || '', hint: '',
+      word: c.word, meaning: c.meaning, phonetic: [c.pos ? '<i>(' + c.pos + ')</i>' : '', c.phonetic].filter(Boolean).join(' '), hint: '',
       wordAudioRef: c.audio || null, meaningAudioRef: null, contextAudioRef: null, exampleAudioRef: null, imageRef: c.image || null,
       contextEn: c.defEn || '', exampleEn: c.exampleEn || c.example || '', dictionaryHtml: prepareCustomDict(c.dictRaw || '')
     }})) };
