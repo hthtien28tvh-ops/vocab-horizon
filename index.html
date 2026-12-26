@@ -500,6 +500,15 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
 .wordmark,.hero-hint{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:.05em;text-rendering:geometricPrecision}
 .wordmark{font-size:1.08rem}
 .hero-hint{font-size:1.07rem}
+/* màn hình lớn: thu khoảng trống phía trên để thẻ cao hơn */
+@media (min-width:901px){
+  .stage-tabs{padding-top:.6rem}
+  .study-view{padding-top:.6rem;padding-bottom:.8rem}
+  .study-head{margin-bottom:.2rem}
+  .constellation-progress,.constellation-fallback{margin-bottom:.7rem}
+  .study-footer{margin-top:.7rem}
+  .flashcard{aspect-ratio:auto;height:max(420px, calc(100vh - 255px));max-height:none}
+}
 </style>
 </head>
 <body>
@@ -2303,6 +2312,8 @@ function movePos(main, sub){
   main.append(tag);
 }
 function renderCard(){
+  // thẻ mới luôn bắt đầu từ đầu, không giữ vị trí cuộn của thẻ trước
+  document.querySelector('.card-back-scroll').scrollTop = 0;
   cancelPlayback();
   const card = currentCardEntry();
   if(!card) return;
