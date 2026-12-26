@@ -128,6 +128,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <label class="field"><span class="field-label">Bộ thẻ (chọn bộ có sẵn hoặc gõ tên mới)<span class="req">*</span></span><input id="deck" type="text" list="decks" autocomplete="off"></label><datalist id="decks"></datalist>
 <p class="field-label">Mọi ô dưới đây đều dùng được &lt;b&gt;in đậm&lt;/b&gt;, &lt;i&gt;in nghiêng&lt;/i&gt;, &lt;u&gt;gạch chân&lt;/u&gt;, &lt;br&gt; xuống dòng, &lt;ul&gt;&lt;li&gt;danh sách&lt;/li&gt;&lt;/ul&gt;.</p>
 <label class="field"><span class="field-label">Từ tiếng Anh<span class="req">*</span></span><input id="word" type="text" autocomplete="off"></label>
+<label class="field"><span class="field-label">Phiên âm</span><input id="phonetic" type="text" autocomplete="off" placeholder="/ˈvəʊ.kæb/"></label>
 <label class="field"><span class="field-label">Nghĩa tiếng Việt<span class="req">*</span></span><input id="meaning" type="text" autocomplete="off"></label>
 <label class="field"><span class="field-label">Nghĩa tiếng Anh</span><textarea id="defEn" rows="2"></textarea></label>
 <label class="field"><span class="field-label">Ví dụ tiếng Anh</span><textarea id="exampleEn" rows="2"></textarea></label>
@@ -189,7 +190,7 @@ async function run(job){
 }
 $('show').onclick=()=>run(async()=>{const c=await readCards(await head()); render(c); say(c.length+' thẻ.');});
 $('add').onclick=()=>run(async()=>{
-  const card={id:Date.now()}, keys=['deck','word','meaning','defEn','exampleEn','dictRaw'];
+  const card={id:Date.now()}, keys=['deck','word','phonetic','meaning','defEn','exampleEn','dictRaw'];
   for(const k of keys) card[k]=$(k).value.trim();
   if(!card.deck||!card.word||!card.meaning) return say('Cần nhập bộ thẻ, từ và nghĩa.');
   const files=[];
