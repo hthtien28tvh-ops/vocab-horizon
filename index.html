@@ -510,6 +510,12 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
   .study-footer{margin-top:.7rem}
   .flashcard{aspect-ratio:auto;height:max(420px, calc(100vh - 255px));max-height:none}
 }
+/* chỉ điện thoại: thẻ cao gấp 1.5, bỏ khoảng trống dưới thanh tab */
+@media (max-width:640px){
+  .study-view{padding-top:.4rem}
+  .study-head{margin-bottom:.4rem}
+  .flashcard{aspect-ratio:auto;max-height:none;flex-shrink:0;height:calc(1.5 * min(133.33vw - 24px, 100vh - 380px, 70vh))}
+}
 </style>
 </head>
 <body>
