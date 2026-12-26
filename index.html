@@ -696,6 +696,10 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
           <span class="field-label">Từ tiếng Anh<span class="req">*</span></span>
           <input id="ccWord" type="text" placeholder="hello" autocomplete="off">
         </label>
+        <label class="field" id="ccTokenRow" hidden>
+          <span class="field-label">GitHub token (để lưu cho mọi người)</span>
+          <input id="ccToken" type="password" autocomplete="off">
+        </label>
         <label class="field">
           <span class="field-label">Loại từ</span>
           <input id="ccPos" type="text" placeholder="n, v, adj, adv…" autocomplete="off">
@@ -3142,6 +3146,7 @@ function revokeCcUrls(){
   if(_ccAudObjUrl){ URL.revokeObjectURL(_ccAudObjUrl); _ccAudObjUrl = null; }
 }
 function resetCreateCardForm(){
+  ccEl('ccTokenRow').hidden = true;
   fillPosPhonetic('');
   els.ccWord.value = '';
   els.ccMeaning.value = '';
@@ -3226,6 +3231,8 @@ async function openEditCardModal(noteId){
     };
   }
 
+  ccEl('ccTokenRow').hidden = !isShared();
+  try{ ccEl('ccToken').value = sessionStorage.getItem('gh') || ''; }catch(e){}
   els.ccTitle.textContent = '✎ Sửa thẻ';
   els.saveCreateCard.textContent = 'Lưu thay đổi';
   els.createCardModal.classList.remove('hidden');
@@ -3235,7 +3242,93 @@ function closeCreateCardModal(){
   els.createCardModal.classList.add('hidden');
   resetCreateCardForm();
 }
+/* ===== SỬA THẺ DÙNG CHUNG: ghi lên GitHub ===== */
+const REPO = 'hthtien28tvh-ops/vocab-horizon';
+function isShared(){ return !!editingCard && String(editingCard.sourceKey || '').startsWith('shared::'); }
+async function gh(path, body, method){
+  const r = await fetch('https://api.github.com/repos/' + REPO + path, {
+    method: method || (body ? 'POST' : 'GET'), cache:'no-store',
+    headers:{ Authorization:'Bearer ' + ccEl('ccToken').value.trim(), Accept:'application/vnd.github+json' },
+    body: body && JSON.stringify(body) });
+  if(!r.ok){ const e = new Error('GitHub báo lỗi ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+async function ghJson(file, sha, fallback){
+  try{
+    const f = await gh('/contents/' + file + '?ref=' + sha);
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g,'')), c => c.charCodeAt(0))));
+  }catch(e){ if(e.status === 404) return fallback; throw e; }
+}
+async function publishEdit(){
+  const card = currentCardEntry(), { noteId, sourceKey } = editingCard;
+  const word = els.ccWord.value.trim(), meaning = els.ccMeaning.value.trim();
+  if(!word || !meaning){ showToast('Cần nhập cả từ và nghĩa.'); return; }
+  if(!ccEl('ccToken').value.trim()){ ccEl('ccToken').focus(); showToast('Dán GitHub token để lưu cho mọi người.'); return; }
+  els.saveCreateCard.disabled = true;
+  try{
+    try{ sessionStorage.setItem('gh', ccEl('ccToken').value.trim()); }catch(e){}
+    const view = { word, meaning, phonetic: readPosPhonetic(), contextEn: els.ccDefEn.value.trim(), exampleEn: els.ccExample.value.trim() };
+    const media = {}, files = [], blobs = [];
+    for(const [kind, input, ref] of [['image', els.ccImage, 'imageRef'], ['audio', els.ccAudio, 'wordAudioRef']]){
+      const f = input.files && input.files[0]; if(!f) continue;
+      const data = await new Promise((ok,no)=>{ const r = new FileReader(); r.onload = ()=> ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
+      const blob = await gh('/git/blobs', { content: data, encoding:'base64' });
+      const name = noteId + '_' + kind + '_' + Date.now() + '.' + f.name.split('.').pop().toLowerCase();
+      files.push({ path:'media/' + name, sha: blob.sha });
+      media[kind] = view[ref] = name; blobs.push([name, f]);
+    }
+    const dictRaw = els.ccDict.value.trim();
+    if(dictRaw) view.dictionaryHtml = prepareCustomDict(dictRaw);
+    const head = (await gh('/git/ref/heads/main')).object.sha;
+    if(sourceKey.startsWith('shared::extra')){
+      const data = await ghJson('extra.json', head, { cards: [] });
+      const c = data.cards.find(x => x.id === noteId);
+      if(!c) throw new Error('Thẻ này đã bị xóa');
+      Object.assign(c, { word, meaning, pos: ccEl('ccPos').value.trim(), phonetic: ccEl('ccPhonetic').value.trim(),
+        defEn: view.contextEn, exampleEn: view.exampleEn }, media);
+      if(dictRaw) c.dictRaw = dictRaw;
+      delete c.example;
+      files.push({ path:'extra.json', content: JSON.stringify(data) });
+    } else {
+      const edits = await ghJson('edits.json', head, {});
+      edits[noteId] = Object.assign({}, edits[noteId], view);
+      files.push({ path:'edits.json', content: JSON.stringify(edits) });
+    }
+    const base = (await gh('/git/commits/' + head)).tree.sha;
+    const tree = await gh('/git/trees', { base_tree: base, tree: files.map(f => ({ mode:'100644', type:'blob', ...f })) });
+    const commit = await gh('/git/commits', { message:'Sửa thẻ', tree: tree.sha, parents:[head] });
+    await gh('/git/refs/heads/main', { sha: commit.sha }, 'PATCH');
+    const ov = await loadOverrides(sourceKey); // bỏ bản sửa cũ chỉ có trên máy này
+    if(ov.cards && ov.cards[noteId]){ delete ov.cards[noteId]; await saveOverrides(sourceKey, ov); }
+    blobs.forEach(([n, f]) => state.library.mediaBlobs.set(n, f));
+    Object.assign(card, view);
+    closeCreateCardModal();
+    renderCard();
+    showToast('✓ Đã lưu cho mọi người. Máy khác thấy sau vài phút.');
+  }catch(e){ showToast('Chưa lưu được: ' + e.message); }
+  finally{ els.saveCreateCard.disabled = false; }
+}
+async function loadSharedEdits(){
+  try{
+    const res = await fetch('edits.json', { cache:'no-store' });
+    const lib = findLibraryBySourceKey('shared::deck');
+    if(!res.ok || !lib) return;
+    const edits = await res.json(), wanted = [];
+    Object.values(lib.cardsByDeckId).flat().forEach(entry => {
+      const p = edits[entry.noteId]; if(!p) return;
+      Object.assign(entry.card, p);
+      wanted.push(p.imageRef, p.wordAudioRef);
+    });
+    await Promise.all(wanted.filter(Boolean).map(async n => {
+      const r = await fetch('media/' + n); if(!r.ok) return;
+      const b = await r.blob(); lib.mediaBlobs.set(n, b);
+      if(state.library) state.library.mediaBlobs.set(n, b);
+    }));
+  }catch(e){ showToast('Chưa tải được các thẻ đã sửa.'); }
+}
+
 async function saveCustomCardFromForm(){
+  if(isShared()) return publishEdit();
   const word = els.ccWord.value.trim();
   const meaning = els.ccMeaning.value.trim();
   if(!word){ els.ccWord.focus(); showToast('Vui lòng nhập từ tiếng Anh.'); return; }
@@ -3653,7 +3746,7 @@ initStudyControls();
 initSentenceAndTabs();
 initSettings();
 initCreateCardModal();
-tryResume().then(loadSharedDeck).then(loadExtraCards);
+tryResume().then(loadSharedDeck).then(loadSharedEdits).then(loadExtraCards);
 
 })();
 </script>
