@@ -3707,17 +3707,46 @@ async function loadSharedDeck(){
   }
 }
 
+let mediaPending = 0;
+function loadingNote(text){
+  let el = document.getElementById('loadingNote');
+  if(!el){
+    el = document.createElement('div'); el.id = 'loadingNote'; el.setAttribute('role','status');
+    el.style.cssText = 'position:fixed;right:1rem;bottom:1rem;z-index:999;padding:.45rem .9rem;border-radius:99px;background:var(--bg-2);border:1px solid var(--gold-dim);color:var(--gold-bright);font-size:.82rem;pointer-events:none';
+    document.body.append(el);
+  }
+  el.textContent = text ? '⏳ ' + text : ''; el.hidden = !text;
+}
+// ảnh và âm thanh tải sau, để thẻ hiện ra ngay
+function loadExtraMedia(cards, libs){
+  const names = cards.flatMap(c => [c.image, c.audio]).filter(Boolean);
+  if(!names.length) return;
+  let done = 0; mediaPending = names.length;
+  const note = () => loadingNote(mediaPending ? `Đang tải ảnh và âm thanh… ${done}/${names.length}` : '');
+  note();
+  names.forEach(async n => {
+    try{
+      const r = await fetch('media/' + n, { cache:'force-cache' }); // tên tệp không trùng nên dùng lại được
+      if(r.ok){
+        const blob = await r.blob();
+        libs.forEach(l => l.mediaBlobs.set(n, blob));
+        state.library.mediaBlobs.set(n, blob);
+        const card = currentCardEntry();
+        if(card && card.imageRef === n) renderCard();
+      }
+    }catch(e){}
+    done++; mediaPending--; note();
+  });
+}
 async function loadExtraCards(){
   const KEY = 'shared::extra';
+  loadingNote('Đang tải thẻ mới…');
   try{
     const res = await fetch('extra.json', { cache:'no-store' });
     if(!res.ok) return;
     const { cards } = await res.json();
     if(!cards.length) return;
     const media = new Map();
-    await Promise.all(cards.flatMap(c => [c.image, c.audio]).filter(Boolean).map(async n => {
-      try{ const r = await fetch('media/' + n); if(r.ok) media.set(n, await r.blob()); }catch(e){}
-    }));
     const groups = new Map();
     for(const c of cards){
       const name = c.deck || 'Thẻ mới thêm';
@@ -3746,7 +3775,9 @@ async function loadExtraCards(){
     els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
     renderDeckList('');
     updateSentencesTabCount();
+    loadExtraMedia(cards, libs);
   }catch(e){ showToast('Chưa tải được thẻ mới thêm.'); }
+  finally{ if(!mediaPending) loadingNote(''); }
 }
 
 window.addEventListener('beforeunload', (e)=>{
@@ -3767,7 +3798,7 @@ initStudyControls();
 initSentenceAndTabs();
 initSettings();
 initCreateCardModal();
-tryResume().then(loadSharedDeck).then(loadSharedEdits).then(loadExtraCards);
+tryResume().then(() => Promise.all([loadSharedDeck().then(loadSharedEdits), loadExtraCards()]));
 
 })();
 </script>
