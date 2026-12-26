@@ -695,6 +695,14 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
           <input id="ccWord" type="text" placeholder="hello" autocomplete="off">
         </label>
         <label class="field">
+          <span class="field-label">Loại từ</span>
+          <input id="ccPos" type="text" placeholder="n, v, adj, adv…" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Phiên âm</span>
+          <input id="ccPhonetic" type="text" autocomplete="off">
+        </label>
+        <label class="field">
           <span class="field-label">Nghĩa tiếng Việt<span class="req">*</span></span>
           <input id="ccMeaning" type="text" placeholder="xin chào" autocomplete="off">
         </label>
@@ -1601,7 +1609,7 @@ async function buildCustomLibrary(){
       isCustomCard: true,
       orderNum: null,
       word: c.word || '',
-      phonetic: '',
+      phonetic: c.phonetic || '',
       hint: '',
       meaning: c.meaning || '',
       wordAudioRef: c.audioRef || null,
@@ -3123,6 +3131,7 @@ function revokeCcUrls(){
   if(_ccAudObjUrl){ URL.revokeObjectURL(_ccAudObjUrl); _ccAudObjUrl = null; }
 }
 function resetCreateCardForm(){
+  fillPosPhonetic('');
   els.ccWord.value = '';
   els.ccMeaning.value = '';
   els.ccDefEn.value = '';
@@ -3147,6 +3156,16 @@ function openCreateCardModal(){
   els.createCardModal.classList.remove('hidden');
   setTimeout(()=> els.ccWord.focus(), 60);
 }
+const ccEl = (id) => document.getElementById(id);
+function fillPosPhonetic(value){
+  const m = String(value || '').match(/^<i>\((.*?)\)<\/i>\s*([\s\S]*)$/);
+  ccEl('ccPos').value = m ? m[1] : '';
+  ccEl('ccPhonetic').value = m ? m[2] : (value || '');
+}
+function readPosPhonetic(){
+  const pos = ccEl('ccPos').value.trim();
+  return [pos ? '<i>(' + pos + ')</i>' : '', ccEl('ccPhonetic').value.trim()].filter(Boolean).join(' ');
+}
 async function openEditCardModal(noteId){
   const card = currentCardEntry();
   if(!card || card.noteId !== noteId) return;
@@ -3158,6 +3177,7 @@ async function openEditCardModal(noteId){
     const c = data.cards.find(x => x.noteId === noteId);
     if(!c){ showToast('Không tìm thấy thẻ.'); return; }
     els.ccWord.value = c.word || '';
+    fillPosPhonetic(c.phonetic);
     els.ccMeaning.value = c.meaning || '';
     els.ccDefEn.value = c.defEn || '';
     els.ccExample.value = c.exampleEn || '';
@@ -3177,6 +3197,7 @@ async function openEditCardModal(noteId){
   } else {
     // ===== Thẻ từ .apkg — dùng override =====
     els.ccWord.value = card.word || '';
+    fillPosPhonetic(card.phonetic);
     els.ccMeaning.value = card.meaning || '';
     els.ccDefEn.value = card.contextEn || '';
     els.ccExample.value = card.exampleEn || '';
@@ -3221,6 +3242,7 @@ async function saveCustomCardFromForm(){
     const patch = {
       word,
       meaning,
+      phonetic: readPosPhonetic(),
       contextEn: els.ccDefEn.value.trim(),
       exampleEn: els.ccExample.value.trim(),
     };
@@ -3256,6 +3278,7 @@ async function saveCustomCardFromForm(){
     if(idx < 0){ showToast('Không tìm thấy thẻ để sửa.'); return; }
     const card = data.cards[idx];
     card.word = word;
+    card.phonetic = readPosPhonetic();
     card.meaning = meaning;
     card.defEn = defEn;
     card.exampleEn = exampleEn;
@@ -3282,7 +3305,7 @@ async function saveCustomCardFromForm(){
   } else {
     const noteId = 'cc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     const card = {
-      noteId, word, meaning, defEn, exampleEn, dictRaw,
+      noteId, word, meaning, defEn, exampleEn, dictRaw, phonetic: readPosPhonetic(),
       imageRef: null, audioRef: null,
       createdAt: Date.now(),
     };
