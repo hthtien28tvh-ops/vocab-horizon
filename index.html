@@ -517,7 +517,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
   .study-head{margin-bottom:.4rem}
   .flashcard{aspect-ratio:auto;max-height:none;flex-shrink:0;height:calc(1.5 * min(133.33vw - 24px, 100vh - 380px, 70vh))}
 }
-.svo-s{color:#7cc4ff}.svo-v{color:#ff9a8b}.svo-o{color:#9be29b}
+.svo-s{color:#7cc4ff}.svo-v{color:#ff9a8b}.svo-o{color:#9be29b}.svo-n{color:#c9a2ff}.svo-adj{color:#ffd166}.svo-adv{color:#ff8fd0}.svo-prep{color:#4fd8c4}
 </style>
 </head>
 <body>
@@ -2312,11 +2312,41 @@ async function playSequence(slots){
 }
 
 // Cho phép <b>, <i>, <u>, <br>… trong mọi trường; thẻ HTML khác bị lọc bỏ
-const unSVO=t=>String(t||'').replace(/\[[svo]:([^\]]*)\]/gi,'$1');
+const unSVO=t=>String(t||'').replace(/\[(?:s|v|o|n|adj|adv|prep):([^\]]*)\]/gi,'$1');
 function rich(t){ return svo(sanitizeDictHtml(String(t || '').replace(/\s*(<\/?(?:ul|ol|li)>)\s*/gi,'$1').replace(/\r?\n/g,'<br>'), true)); }
-function svo(h){ return h.replace(/\[([svo]):([^\]]*)\]/gi,(m,r,x)=>'<span class="svo-'+r.toLowerCase()+'">'+x+'</span>'); }
+function svo(h){ return h.replace(/\[(s|v|o|n|adj|adv|prep):([^\]]*)\]/gi,(m,r,x)=>'<span class="svo-'+r.toLowerCase()+'">'+x+'</span>'); }
 function plainText(t){ t=unSVO(t);
   return new DOMParser().parseFromString(String(t || '').replace(/<br\s*\/?>|\r?\n/gi,' '), 'text/html').body.textContent;
+}
+// tô màu các ký hiệu S, V, O, N, adj, adv, prep trong loại từ / công thức
+function colorTypes(el){
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const texts = []; while(walker.nextNode()) texts.push(walker.currentNode);
+  texts.forEach(node => {
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/\b(adj|adv|prep|s|v|o|n)\b/i).forEach((part, i) => {
+      if(i % 2){
+        const span = document.createElement('span');
+        span.className = 'svo-' + part.toLowerCase(); span.textContent = part;
+        frag.append(span);
+      } else if(part) frag.append(part);
+    });
+    node.replaceWith(frag);
+  });
+}
+// tô màu cụm từ theo công thức khi số từ khớp số thành phần (pay attention ↔ V + N)
+function colorWords(main, pattern){
+  const node = main.firstChild;
+  if(main.childNodes.length !== 1 || node.nodeType !== 3) return; // đã tô tay bằng [v:…] thì giữ nguyên
+  const words = node.textContent.trim().split(/\s+/);
+  const types = pattern.split('+').map(t => t.trim().toLowerCase());
+  if(words.length !== types.length || !types.every(t => /^(s|v|o|n|adj|adv|prep)$/.test(t))) return;
+  const spans = words.flatMap((w, i) => {
+    const span = document.createElement('span');
+    span.className = 'svo-' + types[i]; span.textContent = w;
+    return i ? [' ', span] : [span];
+  });
+  node.replaceWith(...spans);
 }
 function movePos(main, sub){
   const tag = sub.firstElementChild;
@@ -2330,6 +2360,8 @@ function movePos(main, sub){
     texts[0].textContent = texts[0].textContent.replace(/^\s*\(/, '');
     texts[texts.length-1].textContent = texts[texts.length-1].textContent.replace(/\)\s*$/, '');
   }
+  if(isPattern) colorWords(main, tag.textContent);
+  colorTypes(tag);
   if(tag.nextSibling && tag.nextSibling.nodeName === 'BR') tag.nextSibling.remove();
   main.append(tag);
 }
