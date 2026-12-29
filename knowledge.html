@@ -127,24 +127,22 @@ body{padding:1rem}.wrap{max-width:1100px}
 .box{border:1px solid var(--panel-border);border-radius:var(--radius-m);background:var(--panel);padding:1rem;display:grid;gap:.7rem}
 input,textarea,select{width:100%;background:var(--bg-2);color:var(--ink);border:1px solid var(--panel-border);border-radius:var(--radius-s);padding:.5rem .7rem;font:inherit}
 button{color:var(--gold-bright)}.bar{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
-#map{overflow:auto;padding:1rem 0}
-.node{display:flex;align-items:center;width:max-content}
-.self{border:2px solid var(--c);border-radius:14px;padding:.4rem;background:var(--bg-2);width:190px;flex:none}
-.self.on{box-shadow:0 0 14px var(--c)}
-.self textarea{border:0;resize:none;field-sizing:content;min-height:2.4em;text-align:center}
-.self b{display:block;text-align:center;color:var(--c)}
-.self .bar{justify-content:center;gap:.8rem}
-.kids{display:flex;flex-direction:column;margin-left:22px;position:relative}
-.kids:before{content:"";position:absolute;left:-22px;top:50%;width:11px;border-top:2px solid var(--c)}
-.kid{position:relative;padding:.35rem 0 .35rem 11px}
-.kid:before{content:"";position:absolute;left:-11px;top:50%;width:22px;border-top:2px solid var(--c)}
-.kid:after{content:"";position:absolute;left:-11px;top:0;bottom:0;border-left:2px solid var(--c)}
-.kid:first-child:after{top:50%}.kid:last-child:after{bottom:50%}
 body.read .edit{display:none}
-.self .txt{display:block;text-align:center;padding:.4rem;overflow-wrap:anywhere}
 .card{border:1px solid var(--panel-border);border-radius:var(--radius-m);padding:.8rem;text-align:center;cursor:pointer;margin:.5rem 0;font-size:1.2rem}
 .card small{display:block;font-style:italic}
 .svo-s{color:#8ab4ff}.svo-v{color:#ff9c8f}.svo-o{color:#9be29b}.svo-n{color:#c9a2ff}.svo-adj{color:#ffd166}.svo-adv{color:#ff8fd0}.svo-prep{color:#4fd8c4}
+
+#map{overflow:auto;padding:1rem 0}
+.canvas{position:relative;width:max-content;padding-right:70px}.canvas>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.node{display:flex;align-items:center}
+.kids{display:flex;flex-direction:column;gap:.8rem;margin-left:52px}
+.self{width:200px;flex:none;border-radius:26px;padding:.45rem .7rem;background:var(--c);color:#0a0e1c}
+.self.root{background:#2c3a4f;color:#fff}
+.self.on{box-shadow:0 0 0 3px #fff,0 0 16px var(--c)}
+.self textarea{border:0;background:transparent;color:inherit;resize:none;field-sizing:content;min-height:2em;text-align:center;padding:.2rem}
+.self textarea::placeholder{color:inherit;opacity:.6}
+.self b,.self .txt{display:block;text-align:center;padding:.25rem;overflow-wrap:anywhere}
+.self .bar{justify-content:center;gap:.2rem .7rem;font-size:.8rem}.self button{color:inherit;padding:0}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet"></head><body><main class="wrap">
 <a href="./" style="color:var(--gold)">← Về trang học</a>
 <div class="box"><div class="bar"><select id="pick" aria-label="Chủ đề" style="max-width:260px"></select><button type="button" class="save-sentence-btn" id="mode"></button><button type="button" class="edit" id="new">+ Chủ đề mới</button><button type="button" class="edit" id="del">Xóa chủ đề</button></div>
@@ -171,7 +169,7 @@ const $=id=>document.getElementById(id), say=m=>$('msg').textContent=m;
 const B=[['p','Phenomenon','#8ab4ff','p'],['c','Causes','#ff9c8f','c'],['e','Effects','#ffd166','e'],['s','Solutions','#9be29b','s']];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const el=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
-let list=[],cur=null,sel=null,editing=null,read=true;
+let list=[],cur=null,sel=null,editing=null,read=true,linking=null;
 try{list=JSON.parse(localStorage.getItem('btv:kt'))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem('btv:kt',JSON.stringify(list))}catch(e){say('Trình duyệt không lưu được bản nháp.')}};
 const touch=()=>{cur.u=Date.now();save();say('Có thay đổi chưa đăng')};
@@ -203,11 +201,14 @@ function box(node,label,items,arr,color){
   else if(items){const a=el('textarea',{value:node.text,placeholder:'Nhập ý…'});a.oninput=()=>{node.text=a.value;touch()};self.append(a)}
   else self.append(el('b',{textContent:label}));
   const bar=el('div',{className:'bar'});
-  if(arr&&!read) bar.append(el('button',{type:'button',textContent:'＋ ý',onclick:()=>{arr.push({id:uid(),text:'',cards:[],kids:[]});touch();draw()}}));
+  if(arr&&!read) bar.append(el('button',{type:'button',textContent:'＋ nhánh con',onclick:()=>{arr.push({id:uid(),text:'',cards:[],kids:[]});touch();draw()}}));
+  if(items&&!read) bar.append(el('button',{type:'button',textContent:'＋ cùng cấp',onclick:()=>{items.splice(items.indexOf(node)+1,0,{id:uid(),text:'',cards:[],kids:[]});touch();draw()}}));
+  if(items){self.dataset.id=node.id;if(!read) bar.append(el('button',{type:'button',textContent:linking===node.id?'🔗 đang nối…':'🔗 nối',onclick:()=>link(node.id)}))}
   if(node&&(!read||(node.cards||[]).length)){node.cards=node.cards||[];bar.append(el('button',{type:'button',textContent:'🃏 '+node.cards.length,title:'Thẻ của nhánh',onclick:()=>{sel={node,label};editing=null;clearForm();draw();$('panel').scrollIntoView({behavior:'smooth'})}}))}
   if(items&&!read){const d=el('button',{type:'button',textContent:'✕'});twice(d,()=>{items.splice(items.indexOf(node),1);if(sel&&sel.node===node)sel=null;touch();draw()});bar.append(d)}
   self.append(bar);
-  return tree(self,(arr||[]).map(x=>box(x,label,arr,x.kids,color)),color);
+  const out=tree(self,(arr||[]).map(x=>box(x,label,arr,x.kids,color)),color);
+  return out;
 }
 // thẻ ở chế độ đọc: bấm để lật
 function flip(c){
@@ -222,6 +223,48 @@ function flip(c){
   word.append(' ',hear);
   return el('div',{className:'card',onclick:()=>{back.hidden=!back.hidden}},word,pos,back);
 }
+// vẽ đường cong nối ô cha với từng ô con
+function wire(){
+  const canvas=document.querySelector('.canvas'); if(!canvas) return;
+  const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg');
+  canvas.querySelector(':scope>svg')?.remove();
+  const o=canvas.getBoundingClientRect();
+  canvas.querySelectorAll('.kids').forEach(kids=>{
+    const p=kids.previousElementSibling.getBoundingClientRect();
+    kids.querySelectorAll(':scope>.kid>.node>.self').forEach(child=>{
+      const c=child.getBoundingClientRect(), x1=p.right-o.left, y1=p.top+p.height/2-o.top, x2=c.left-o.left, y2=c.top+c.height/2-o.top, mid=(x1+x2)/2;
+      const path=document.createElementNS(NS,'path');
+      path.setAttribute('d',`M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`);
+      path.setAttribute('fill','none');path.setAttribute('stroke-width','2.5');
+      path.style.stroke=child.parentElement.style.getPropertyValue('--c');
+      svg.append(path);
+    });
+  });
+  // đường liên hệ giữa hai ý: nét liền, vòng ra bên phải
+  const make=(tag,attrs)=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));svg.append(n)};
+  (cur.links||[]).forEach(([a,b])=>{
+    const A=canvas.querySelector(`[data-id="${a}"]`), B=canvas.querySelector(`[data-id="${b}"]`); if(!A||!B) return;
+    const [p,q]=[A,B].map(n=>{const r=n.getBoundingClientRect();return {x:r.right-o.left,y:r.top+r.height/2-o.top}});
+    const x=Math.max(p.x,q.x)+75;
+    make('path',{d:`M${p.x} ${p.y}C${x} ${p.y} ${x} ${q.y} ${q.x} ${q.y}`,fill:'none',stroke:'#f1ecdf','stroke-width':2});
+    [p,q].forEach(e=>make('circle',{cx:e.x,cy:e.y,r:5,fill:'#f1ecdf'}));
+  });
+  canvas.prepend(svg);
+}
+const watch=new ResizeObserver(wire);
+$('map').addEventListener('input',wire);
+// bấm 🔗 ở ô thứ nhất rồi ô thứ hai để nối, làm lại để gỡ
+function link(id){
+  if(!linking){linking=id;say('Bấm 🔗 ở ô muốn nối.')}
+  else if(linking===id){linking=null;say('')}
+  else{
+    cur.links=cur.links||[];
+    const i=cur.links.findIndex(l=>l.includes(id)&&l.includes(linking));
+    if(i<0) cur.links.push([linking,id]); else cur.links.splice(i,1);
+    linking=null;touch();
+  }
+  draw();
+}
 function draw(){
   document.body.classList.toggle('read',read);
   $('mode').textContent=read?'✎ Chỉnh sửa':'👁 Xem mind map';
@@ -231,10 +274,12 @@ function draw(){
   $('pick').replaceChildren(...live.map(t=>new Option(t.name||'Chưa đặt tên',t.id,false,t===cur)));
   const name=el('textarea',{value:cur.name||'',placeholder:'Tên chủ đề'});
   name.oninput=()=>{cur.name=name.value;touch();$('pick').selectedOptions[0].text=name.value||'Chưa đặt tên'};
-  const root=el('div',{className:'self'},read?el('b',{className:'txt',textContent:cur.name||'Chưa đặt tên'}):name);
+  const root=el('div',{className:'self root'},read?el('b',{className:'txt',textContent:cur.name||'Chưa đặt tên'}):name);
   cur.cards=cur.cards||[];
   if(!read||cur.cards.length) root.append(el('div',{className:'bar'},el('button',{type:'button',textContent:'🃏 '+cur.cards.length,onclick:()=>{sel={node:cur,label:'Thẻ chung của chủ đề'};editing=null;clearForm();draw()}})));
-  $('map').replaceChildren(tree(root,B.map(([k,label,color])=>box(null,label,null,cur.map[k],color)),'#cda86a'));
+  const canvas=el('div',{className:'canvas'},tree(root,B.map(([k,label,color])=>box(null,label,null,cur.map[k],color)),'#cda86a'));
+  $('map').replaceChildren(canvas);
+  watch.disconnect();watch.observe(canvas);
   $('panel').hidden=!sel;
   if(!sel) return;
   const n=sel.node;
@@ -337,10 +382,10 @@ $('sync').onclick=async()=>{
   }catch(e){say('Chưa lưu được: '+e.message)}
   $('sync').disabled=false;
 };
-$('mode').onclick=()=>{read=!read;sel=null;editing=null;clearForm();draw()};
+$('mode').onclick=()=>{linking=null;read=!read;sel=null;editing=null;clearForm();draw()};
 $('new').onclick=()=>{cur=upgrade({u:Date.now(),name:''});list.push(cur);sel=null;save();draw()};
 twice($('del'),()=>{cur.x=1;touch();cur=null;draw()});
-$('pick').onchange=e=>{cur=list.find(t=>t.id===e.target.value);sel=null;draw()};
+$('pick').onchange=e=>{linking=null;cur=list.find(t=>t.id===e.target.value);sel=null;draw()};
 $('repo').value=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]:'hthtien28tvh-ops/vocab-horizon';
 $('token').value=sessionStorage.getItem('gh')||'';
 list.forEach(upgrade);draw();
