@@ -143,6 +143,8 @@ body.read .edit{display:none}
 .self textarea::placeholder{color:inherit;opacity:.6}
 .self b,.self .txt{display:block;text-align:center;padding:.25rem;overflow-wrap:anywhere}
 .self .bar{justify-content:center;gap:.2rem .7rem;font-size:.8rem}.self button{color:inherit;padding:0}
+#panel[hidden]{display:none}
+@media (max-width:600px){.self{width:122px;font-size:.8rem;padding-left:.35rem;padding-right:.35rem}.kids{margin-left:22px}}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet"></head><body><main class="wrap">
 <a href="./" style="color:var(--gold)">← Về trang học</a>
 <div class="box"><div class="bar"><select id="pick" aria-label="Chủ đề" style="max-width:260px"></select><button type="button" class="save-sentence-btn" id="mode"></button><button type="button" class="edit" id="new">+ Chủ đề mới</button><button type="button" class="edit" id="del">Xóa chủ đề</button></div>
@@ -388,6 +390,8 @@ twice($('del'),()=>{cur.x=1;touch();cur=null;draw()});
 $('pick').onchange=e=>{linking=null;cur=list.find(t=>t.id===e.target.value);sel=null;draw()};
 $('repo').value=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]:'hthtien28tvh-ops/vocab-horizon';
 $('token').value=sessionStorage.getItem('gh')||'';
+// nhúng trong trang học: chỉ xem
+if(new URLSearchParams(location.search).has('embed')){$('mode').hidden=true;document.querySelector('.wrap>a').hidden=true}
 list.forEach(upgrade);draw();
 
 fetch('knowledge.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){merge(d.topics||[]);if(!document.activeElement.matches('input,textarea'))draw()}}).catch(()=>{});

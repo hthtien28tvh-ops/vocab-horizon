@@ -267,6 +267,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
 .diff-deck-card.level-veryhard .ddc-letter{color:#eda199;border-color:rgba(200,100,95,.55);}
 .diff-deck-card.level-veryhard .ddc-name{color:#eda199;}
 .panel-view{flex:1;padding:1.6rem clamp(1.2rem,5vw,4rem) 2.6rem;overflow-y:auto;}
+#mapView.hidden{display:none !important}
 .panel-view h2{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--ink);font-size:1.3rem;margin-bottom:1.3rem;}
 .empty-hint{color:var(--ink-faint);font-size:.92rem;font-style:italic;font-family:var(--serif);}
 .sentence-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;}
@@ -569,6 +570,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
     <main class="stage" id="stage">
       <nav class="stage-tabs" id="stageTabs">
         <button class="stage-tab is-active" id="tabStudy" type="button" data-view="study">Ôn tập</button>
+        <button class="stage-tab" id="tabMap" type="button" data-view="map">🧠 Mind map</button>
         <button class="stage-tab" id="tabSentences" type="button" data-view="sentences">Câu đã đặt<span class="cnt" id="tabSentencesCount">0</span></button>
         <button class="stage-tab" id="tabReview" type="button" data-view="review">Theo độ khó</button>
       </nav>
@@ -683,6 +685,10 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
           <span id="cardCounter">1 / 1</span>
           <button class="flip-btn" id="flipBtn" type="button">Lật thẻ<kbd>Space</kbd></button>
         </div>
+      </div>
+
+      <div class="panel-view hidden" id="mapView" style="padding:.8rem;overflow:hidden;display:flex;flex-direction:column;min-height:0">
+        <iframe id="mapFrame" title="Mind map kiến thức" style="flex:1;width:100%;min-height:70vh;border:0;border-radius:14px"></iframe>
       </div>
 
       <div class="panel-view hidden" id="sentencesView">
@@ -2007,7 +2013,7 @@ const els = {
   loading: $('#loading'), loadingText: $('#loadingText'), loadingBar: $('#loadingBar'),
   dropOverlay: $('#dropOverlay'), toast: $('#toast'), audioPlayer: $('#audioPlayer'),
   backupInput: $('#backupInput'),
-  tabStudy: $('#tabStudy'), tabSentences: $('#tabSentences'), tabReview: $('#tabReview'),
+  tabStudy: $('#tabStudy'), tabMap: $('#tabMap'), mapView: $('#mapView'), mapFrame: $('#mapFrame'), tabSentences: $('#tabSentences'), tabReview: $('#tabReview'),
   tabSentencesCount: $('#tabSentencesCount'),
   sentencesView: $('#sentencesView'), sentencesList: $('#sentencesList'),
   reviewView: $('#reviewView'), diffDeckGrid: $('#diffDeckGrid'),
@@ -2159,13 +2165,14 @@ function openDeck(node){
   state.order = buildOrder(node);
   state.index = 0;
   state.flipped = false;
+  els.mapView.classList.add('hidden');
   els.sentencesView.classList.add('hidden');
   els.reviewView.classList.add('hidden');
   els.stagePrompt.classList.add('hidden');
   els.studyView.classList.remove('hidden');
   els.deckTitle.textContent = node.name;
   state.activeTab = 'study';
-  [els.tabStudy, els.tabSentences, els.tabReview].forEach(b=> b.classList.toggle('is-active', b.dataset.view==='study'));
+  [els.tabStudy, els.tabMap, els.tabSentences, els.tabReview].forEach(b=> b.classList.toggle('is-active', b.dataset.view==='study'));
   renderDeckList(els.deckSearch.value);
   closeSidebarOnMobile();
   renderCard();
@@ -2176,7 +2183,7 @@ function backToLibrary(){
   state.currentDeckNode = null;
   state.currentDeckSourceKey = null;
   els.studyView.classList.add('hidden');
-  els.stagePrompt.classList.remove('hidden');
+  if(state.activeTab !== 'map') els.stagePrompt.classList.remove('hidden');
   renderDeckList(els.deckSearch.value);
 }
 function currentCardEntry(){
@@ -2538,9 +2545,14 @@ function updateSentencesTabCount(){
 }
 function switchStageTab(view){
   state.activeTab = view;
-  [els.tabStudy, els.tabSentences, els.tabReview].forEach(b=>{
+  [els.tabStudy, els.tabMap, els.tabSentences, els.tabReview].forEach(b=>{
     b.classList.toggle('is-active', b.dataset.view === view);
   });
+  els.mapView.classList.toggle('hidden', view !== 'map');
+  if(view === 'map'){
+    if(!els.mapFrame.getAttribute('src')) els.mapFrame.src = 'knowledge.html?embed=1';
+    closeSidebarOnMobile();
+  }
   els.sentencesView.classList.toggle('hidden', view !== 'sentences');
   els.reviewView.classList.toggle('hidden', view !== 'review');
   const showStudy = view === 'study';
@@ -3195,7 +3207,7 @@ function initStudyControls(){
   });
 }
 function initSentenceAndTabs(){
-  [els.tabStudy, els.tabSentences, els.tabReview].forEach(btn=>{
+  [els.tabStudy, els.tabMap, els.tabSentences, els.tabReview].forEach(btn=>{
     btn.addEventListener('click', ()=> switchStageTab(btn.dataset.view));
   });
   els.saveSentenceBtn.addEventListener('click', ()=>{
@@ -3922,6 +3934,6 @@ tryResume().then(() => Promise.all([loadSharedDeck().then(loadSharedEdits), load
 
 })();
 </script>
-<script>document.getElementById('ktOpen').onclick=()=>{location.href='knowledge.html'};</script>
+<script>document.getElementById('ktOpen').onclick=()=>{document.getElementById('tabMap').click()};</script>
 </body>
 </html>
