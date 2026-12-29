@@ -2091,6 +2091,7 @@ function renderDeckList(filterText){
         if(e.target.classList.contains('lib-del')) return;
         const nowOpen = group.classList.toggle('is-open');
         state.openGroups[groupKey] = nowOpen;
+        showMindMap(node);
       });
       if(isLibraryWrapper){
         const delBtn = document.createElement('button');
@@ -2123,7 +2124,7 @@ function renderDeckList(filterText){
         <span class="d-bar"><i style="width:${pct}%"></i></span>
       `;
       item.querySelector('.d-name').textContent = node.name;
-      item.addEventListener('click', ()=> openDeck(node));
+      item.addEventListener('click', ()=>{ openDeck(node); showMindMap(node); });
       container.appendChild(item);
       if(hasChildren){
         const kids = document.createElement('div');
@@ -2143,6 +2144,16 @@ function renderDeckList(filterText){
   })(state.library.decksTree);
 
   state.library.decksTree.forEach(n => renderNode(n, els.deckList, n.isLibraryWrapper));
+}
+
+// bấm một chủ đề (hoặc nhánh) của mind map ở tủ sách thì nhảy sang tab Mind map
+function showMindMap(node){
+  if(node.librarySourceKey !== 'shared::extra::Kiến thức nền') return;
+  const topic = (node.fullName || '').split('::')[1];
+  if(!topic) return; // cuốn gốc chỉ mở ra danh sách chủ đề
+  const src = 'knowledge.html?embed=1&topic=' + encodeURIComponent(topic);
+  if(els.mapFrame.getAttribute('src') !== src) els.mapFrame.src = src;
+  switchStageTab('map');
 }
 
 /* ===== STUDY FLOW ===== */
