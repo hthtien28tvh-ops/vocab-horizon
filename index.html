@@ -554,7 +554,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
         <input id="deckSearch" name="deck-filter" type="search" data-lpignore="true" placeholder="Tìm cuốn sổ…" autocomplete="off">
       </div>
       <div class="sidebar-cta">
-        <button type="button" class="create-card-cta" id="ktOpen" style="margin-bottom:.6rem">Nhập kiến thức nền</button>
+        <button type="button" class="create-card-cta" id="ktOpen" style="margin-bottom:.6rem">🧠 Mind map kiến thức</button>
         <button id="createCardBtn" type="button" class="create-card-cta" title="Mở trang tạo thẻ">
           <span class="plus">＋</span><span>Tạo thẻ mới</span>
         </button>
@@ -722,7 +722,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
           <label class="field"><span class="field-label">Chủ đề (bộ thẻ chính)</span>
             <input id="ccTopic" type="text" placeholder="vd: Environment" autocomplete="off"></label>
           <label class="field"><span class="field-label">Bộ thẻ con</span>
-            <select id="ccGroup"><option value="">(không chia)</option><option>Phenomenon</option><option>Causes</option><option>Effects</option><option>Solutions</option></select></label>
+            <select id="ccGroup"><option value="">(không chia)</option><option>Kiến thức nền</option><option>Phenomenon</option><option>Causes</option><option>Effects</option><option>Solutions</option></select></label>
         </div>
         <div class="field">
           <button type="button" id="ccSplit">✂ Tách cụm từ thành từng phần</button>
@@ -2055,36 +2055,7 @@ function masteredCountForNode(node){
   })(node);
   return count;
 }
-const GROUP_ORDER = ['Phenomenon','Causes','Effects','Solutions'];
-
-// ===== Explanation: ghi chú tự tích lũy theo chủ đề (lưu trên máy này) =====
-async function openExplanation(topic){
-  const key = 'explain:' + topic;
-  const saved = (await idbGet(key)) || { background:'', terms:'' };
-  const dlg = document.createElement('dialog');
-  dlg.style.cssText = 'width:min(680px,92vw);padding:1.5rem;border:1px solid #444;border-radius:16px;background:#0d1120;color:#eee';
-  dlg.innerHTML = `<h2></h2>
-    <p>Background knowledge</p><textarea data-k="background" rows="10"></textarea>
-    <p>Technical terms (4–5 thuật ngữ, mỗi dòng: term – nghĩa)</p><textarea data-k="terms" rows="6"></textarea>
-    <p><button type="button" data-a="save">Lưu</button> <button type="button" data-a="close">Đóng</button></p>`;
-  dlg.querySelector('h2').textContent = topic + ' — Explanation';
-  dlg.querySelectorAll('textarea').forEach(t => {
-    t.value = saved[t.dataset.k];
-    t.style.cssText = 'width:100%;box-sizing:border-box;padding:.7rem;font:inherit;line-height:1.6;background:#151a2c;color:inherit;border:1px solid #333;border-radius:8px';
-  });
-  dlg.querySelectorAll('button').forEach(b => b.style.cssText = 'padding:.5rem 1.2rem;border:1px solid #666;border-radius:99px');
-  dlg.querySelector('[data-a="save"]').onclick = async () => {
-    const data = {};
-    dlg.querySelectorAll('textarea').forEach(t => data[t.dataset.k] = t.value);
-    await idbSet(key, data);
-    showToast('✓ Đã lưu.'); dlg.close();
-  };
-  dlg.querySelector('[data-a="close"]').onclick = () => dlg.close();
-  dlg.onclose = () => dlg.remove();
-  dlg.onkeydown = e => e.stopPropagation(); // tránh phím tắt lật thẻ khi đang gõ
-  document.body.append(dlg);
-  dlg.showModal();
-}
+const GROUP_ORDER = ['Kiến thức nền','Phenomenon','Causes','Effects','Solutions'];
 
 function renderDeckList(filterText){
   const filter = (filterText||'').trim().toLowerCase();
@@ -2129,13 +2100,6 @@ function renderDeckList(filterText){
       group.appendChild(head);
       group.appendChild(kids);
       container.appendChild(group);
-      if(node.children.some(c => GROUP_ORDER.includes(c.name))){
-        const btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'deck-item';
-        btn.textContent = '📖 Explanation';
-        btn.onclick = () => openExplanation(node.name);
-        kids.appendChild(btn);
-      }
       node.children.forEach(c=>renderNode(c, kids, false));
       return;
     }
@@ -2160,13 +2124,6 @@ function renderDeckList(filterText){
         kids.className = 'deck-group-children';
         kids.style.maxHeight = '2400px';
         container.appendChild(kids);
-        if(node.children.some(c => GROUP_ORDER.includes(c.name))){
-          const btn = document.createElement('button');
-          btn.type = 'button'; btn.className = 'deck-item';
-          btn.textContent = '📖 Explanation';
-          btn.onclick = () => openExplanation(node.name);
-          kids.appendChild(btn);
-        }
         node.children.forEach(c=>renderNode(c, kids, false));
       }
     }
@@ -3454,7 +3411,7 @@ async function publishEdit(){
     if(sourceKey.startsWith('shared::extra')){
       const data = await ghJson('extra.json', head, { cards: [] });
       const c = data.cards.find(x => x.id === noteId);
-      if(!c) throw new Error('Thẻ này đã bị xóa');
+      if(!c) throw new Error(noteId.toString().startsWith('kt_') ? 'Thẻ này sửa ở trang mind map' : 'Thẻ này đã bị xóa');
       Object.assign(c, { word, meaning, pos: ccEl('ccPos').value.trim(), phonetic: ccEl('ccPhonetic').value.trim(),
         defEn: view.contextEn, exampleEn: view.exampleEn }, media);
       if(dictRaw) c.dictRaw = dictRaw;
@@ -3896,6 +3853,16 @@ async function loadExtraCards(){
   try{
     const lists = await Promise.all(['extra.json','colloc.json'].map(f => fetch(f, { cache:'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))));
     const cards = lists.flatMap(d => d.cards || []);
+    const mind = await fetch('knowledge.json', { cache:'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const walk = (node, path) => {
+      (node.cards || []).forEach(c => cards.push({ ...c, deck: path.join('::') }));
+      (node.kids || []).forEach(k => walk(k, [...path, (k.text || 'Ý chưa đặt tên').replace(/::/g, ' ')]));
+    };
+    (mind.topics || []).filter(t => !t.x && t.map).forEach(t => {
+      const root = ['Kiến thức nền', (t.name || 'Chưa đặt tên').replace(/::/g, ' ')];
+      walk({ cards: t.cards }, root);
+      ['p','c','e','s'].forEach((k, i) => walk({ kids: t.map[k] }, [...root, GROUP_ORDER.filter(g => g !== 'Kiến thức nền')[i]]));
+    });
     if(!cards.length) return;
     const media = new Map();
     const groups = new Map();
@@ -3955,100 +3922,6 @@ tryResume().then(() => Promise.all([loadSharedDeck().then(loadSharedEdits), load
 
 })();
 </script>
-<style>
-#kt{position:fixed;inset:0;z-index:60;overflow-y:auto;background:var(--bg-1);padding:1.5rem 1rem 4rem;font-family:var(--serif);font-size:1.1rem}
-#kt[hidden]{display:none}
-#kt .in{max-width:620px;margin:auto;display:grid;gap:1.1rem}
-#kt input,#kt textarea,#kt select,#kt button{font:inherit;color:var(--ink)}
-#kt input,#kt textarea,#kt select{width:100%;background:var(--bg-2);border:1px solid var(--panel-border);border-radius:var(--radius-s);padding:.5rem .75rem}
-#kt label,#kt summary,#kt h2{color:var(--gold);font-weight:500;font-size:1.15rem}
-#kt .bar{display:flex;gap:1.2rem;flex-wrap:wrap}#kt .bar button{color:var(--gold-bright)}
-#kt .term{display:grid;grid-template-columns:1fr 2fr;gap:.5rem;align-items:start}
-#kt .read p{white-space:pre-wrap;margin:.4rem 0 0}
-</style>
-<div id="kt" hidden role="dialog" aria-label="Kiến thức nền"><div class="in">
-<div class="bar"><button type="button" id="ktClose">← Về trang học</button><button type="button" id="ktNew">+ Chủ đề mới</button><button type="button" id="ktMode"></button><button type="button" id="ktDel">Xóa chủ đề</button></div>
-<input id="ktToken" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="GitHub token (để lưu cho mọi máy)" aria-label="GitHub token">
-<div class="bar"><button type="button" id="ktSync">Lưu cho mọi máy</button><span id="ktMsg" role="status"></span></div>
-<select id="ktPick" aria-label="Chọn chủ đề"></select>
-<div id="ktBody" class="in"></div>
-</div></div>
-<script>
-(function(){
-const $=id=>document.getElementById(id), F=[['p','Phenomenon: hiện tượng gì?'],['c','Causes: vì sao?'],['e','Effects: dẫn đến gì?'],['s','Solutions: giải quyết thế nào?']];
-let list=[], cur=null, read=false;
-try{list=JSON.parse(localStorage.getItem('btv:kt'))||[]}catch(e){}
-const save=()=>{try{localStorage.setItem('btv:kt',JSON.stringify(list))}catch(e){alert('Trình duyệt không lưu được. Hãy chép nội dung ra nơi khác.')}};
-const el=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
-function field(o,k,tag,hint){const n=el(tag,{value:o[k]||'',placeholder:hint});n.setAttribute('aria-label',hint);if(tag==='textarea')n.rows=3;n.oninput=()=>{o[k]=n.value;touch();if(k==='name')$('ktPick').selectedOptions[0].text=n.value||'Chưa đặt tên'};return n}
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const say=m=>{$('ktMsg').textContent=m};
-const filled=t=>t.name||t.p||t.c||t.e||t.s||(t.terms||[]).some(x=>x&&(x.w||x.d));
-function touch(){cur.u=Date.now();save();say('Có thay đổi chưa đăng')}
-// gộp theo từng chủ đề: bản sửa sau cùng được giữ
-function merge(remote){
-  const m=new Map(list.filter(t=>t.x||filled(t)).map(t=>[t.id,t]));
-  remote.forEach(r=>{const l=m.get(r.id);if(!l||(r.u||0)>(l.u||0))m.set(r.id,r)});
-  list=[...m.values()];save();
-}
-list.forEach(t=>{if(!t.id){t.id=uid();t.u=Date.now()}t.terms=t.terms||[]});
-async function gh(path,body,method){
-  const r=await fetch('https://api.github.com/repos/hthtien28tvh-ops/vocab-horizon'+path,{method:method||(body?'POST':'GET'),cache:'no-store',
-    headers:{Authorization:'Bearer '+$('ktToken').value.trim(),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
-  if(!r.ok){const e=new Error('GitHub báo lỗi '+r.status);e.status=r.status;throw e}
-  return r.json();
-}
-async function pull(){
-  try{const r=await fetch('knowledge.json',{cache:'no-store'});if(r.ok){merge((await r.json()).topics||[]);if(!$('kt').hidden&&!$('ktBody').contains(document.activeElement))draw()}}catch(e){}
-}
-async function publish(){
-  const token=$('ktToken').value.trim();
-  if(!token){$('ktToken').focus();say('Dán GitHub token trước.');return}
-  $('ktSync').disabled=true;say('Đang lưu…');
-  try{
-    try{sessionStorage.setItem('gh',token)}catch(e){}
-    const head=(await gh('/git/ref/heads/main')).object.sha;
-    try{const f=await gh('/contents/knowledge.json?ref='+head);
-      merge(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))).topics||[]);
-    }catch(e){if(e.status!==404)throw e}
-    const base=(await gh('/git/commits/'+head)).tree.sha;
-    const tree=await gh('/git/trees',{base_tree:base,tree:[{path:'knowledge.json',mode:'100644',type:'blob',content:JSON.stringify({topics:list.filter(t=>t.x||filled(t))})}]});
-    const c=await gh('/git/commits',{message:'Lưu kiến thức nền',tree:tree.sha,parents:[head]});
-    await gh('/git/refs/heads/main',{sha:c.sha},'PATCH');
-    draw();say('✓ Đã lưu. Máy khác thấy sau vài phút.');
-  }catch(e){say('Chưa lưu được: '+e.message)}
-  $('ktSync').disabled=false;
-}
-function draw(){
-  let live=list.filter(t=>!t.x);
-  if(!live.length){const t={id:uid(),u:0,name:'',terms:[]};list.push(t);live=[t]}
-  if(!live.includes(cur))cur=live.find(t=>cur&&t.id===cur.id)||live[0];
-  const t=cur;
-  $('ktPick').replaceChildren(...live.map(x=>new Option(x.name||'Chưa đặt tên',x.id,false,x===cur)));
-  $('ktMode').textContent=read?'Sửa nội dung':'Tự ôn';
-  const b=$('ktBody');b.replaceChildren();b.classList.toggle('read',read);
-  if(read){
-    F.forEach(([k,q])=>b.append(el('details',{},el('summary',{textContent:q}),el('p',{textContent:t[k]||'Chưa nhập'}))));
-    b.append(el('h2',{textContent:'Thuật ngữ'}));
-    t.terms.filter(x=>x.w).forEach(x=>b.append(el('details',{},el('summary',{textContent:x.w}),el('p',{textContent:x.d||'Chưa nhập'}))));
-    return;
-  }
-  b.append(el('label',{},'Chủ đề',field(t,'name','input','Tên chủ đề')));
-  F.forEach(([k,q])=>b.append(el('label',{},q,field(t,k,'textarea','Viết theo cách hiểu của bạn'))));
-  b.append(el('h2',{textContent:'4–5 thuật ngữ'}));
-  for(let n=0;n<5;n++){const x=t.terms[n]||(t.terms[n]={});b.append(el('div',{className:'term'},field(x,'w','input','Thuật ngữ '+(n+1)),field(x,'d','textarea','Giải thích')))}
-}
-$('ktOpen').onclick=()=>{$('kt').hidden=false;try{$('ktToken').value=sessionStorage.getItem('gh')||''}catch(e){}draw();pull()};
-$('ktSync').onclick=publish;
-$('ktClose').onclick=()=>{$('kt').hidden=true};
-$('ktNew').onclick=()=>{cur={id:uid(),u:Date.now(),name:'',terms:[]};list.push(cur);read=false;save();draw()};
-$('ktMode').onclick=()=>{read=!read;draw()};
-$('ktPick').onchange=e=>{cur=list.find(t=>t.id===e.target.value);draw()};
-let armed=0;
-$('ktDel').onclick=e=>{const b=e.target;if(!armed){b.textContent='Bấm lần nữa để xóa';armed=setTimeout(()=>{armed=0;b.textContent='Xóa chủ đề'},3000);return}clearTimeout(armed);armed=0;b.textContent='Xóa chủ đề';cur.x=1;touch();cur=null;draw();say('Đã xóa. Bấm Lưu cho mọi máy để xóa ở máy khác.')};
-// phím gõ trong form không được lật thẻ phía sau
-['keydown','keyup'].forEach(v=>$('kt').addEventListener(v,e=>e.stopPropagation()));
-})();
-</script>
+<script>document.getElementById('ktOpen').onclick=()=>{location.href='knowledge.html'};</script>
 </body>
 </html>
