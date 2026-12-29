@@ -718,6 +718,12 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
           <span class="field-label">Từ tiếng Anh<span class="req">*</span></span>
           <input id="ccWord" type="text" placeholder="hello" autocomplete="off">
         </label>
+        <div id="ccTopicRow">
+          <label class="field"><span class="field-label">Chủ đề (bộ thẻ chính)</span>
+            <input id="ccTopic" type="text" placeholder="vd: Environment" autocomplete="off"></label>
+          <label class="field"><span class="field-label">Bộ thẻ con</span>
+            <select id="ccGroup"><option value="">(không chia)</option><option>Phenomenon</option><option>Causes</option><option>Effects</option><option>Solutions</option></select></label>
+        </div>
         <div class="field">
           <button type="button" id="ccSplit">✂ Tách cụm từ thành từng phần</button>
           <div id="ccParts" hidden>
@@ -1661,22 +1667,20 @@ async function buildCustomLibrary(){
     },
   }));
 
-  const cardsByDeckId = { [CUSTOM_DECK_ID]: entries };
-  const decksTree = [{
-    id: CUSTOM_DECK_ID,
-    name: 'Thẻ tự tạo',
-    fullName: 'Thẻ tự tạo',
-    children: [],
-    cardCount: entries.length,
-    noteIds: entries.map(e => e.noteId),
-    totalCardCount: entries.length,
-  }];
+  const decks = {}, cardsByDeckId = {};
+  sorted.forEach((c, i) => {
+    const name = ['Thẻ tự tạo', c.topic, c.topic && c.group].filter(Boolean).join('::');
+    const id = c.topic ? 'custom:' + name : CUSTOM_DECK_ID;
+    decks[id] = { name };
+    (cardsByDeckId[id] = cardsByDeckId[id] || []).push(entries[i]);
+  });
+  const decksTree = buildDeckTree(decks, cardsByDeckId);
 
   return {
     sourceKey: CUSTOM_LIB_SOURCE_KEY,
     fileName: 'Thẻ tự tạo',
     decksTree, cardsByDeckId, mediaBlobs,
-    totalCards: entries.length, totalDecks: 1,
+    totalCards: entries.length, totalDecks: Object.keys(decks).length,
     isCustom: true,
   };
 }
@@ -2051,6 +2055,37 @@ function masteredCountForNode(node){
   })(node);
   return count;
 }
+const GROUP_ORDER = ['Phenomenon','Causes','Effects','Solutions'];
+
+// ===== Explanation: ghi chú tự tích lũy theo chủ đề (lưu trên máy này) =====
+async function openExplanation(topic){
+  const key = 'explain:' + topic;
+  const saved = (await idbGet(key)) || { background:'', terms:'' };
+  const dlg = document.createElement('dialog');
+  dlg.style.cssText = 'width:min(680px,92vw);padding:1.5rem;border:1px solid #444;border-radius:16px;background:#0d1120;color:#eee';
+  dlg.innerHTML = `<h2></h2>
+    <p>Background knowledge</p><textarea data-k="background" rows="10"></textarea>
+    <p>Technical terms (4–5 thuật ngữ, mỗi dòng: term – nghĩa)</p><textarea data-k="terms" rows="6"></textarea>
+    <p><button type="button" data-a="save">Lưu</button> <button type="button" data-a="close">Đóng</button></p>`;
+  dlg.querySelector('h2').textContent = topic + ' — Explanation';
+  dlg.querySelectorAll('textarea').forEach(t => {
+    t.value = saved[t.dataset.k];
+    t.style.cssText = 'width:100%;box-sizing:border-box;padding:.7rem;font:inherit;line-height:1.6;background:#151a2c;color:inherit;border:1px solid #333;border-radius:8px';
+  });
+  dlg.querySelectorAll('button').forEach(b => b.style.cssText = 'padding:.5rem 1.2rem;border:1px solid #666;border-radius:99px');
+  dlg.querySelector('[data-a="save"]').onclick = async () => {
+    const data = {};
+    dlg.querySelectorAll('textarea').forEach(t => data[t.dataset.k] = t.value);
+    await idbSet(key, data);
+    showToast('✓ Đã lưu.'); dlg.close();
+  };
+  dlg.querySelector('[data-a="close"]').onclick = () => dlg.close();
+  dlg.onclose = () => dlg.remove();
+  dlg.onkeydown = e => e.stopPropagation(); // tránh phím tắt lật thẻ khi đang gõ
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
 function renderDeckList(filterText){
   const filter = (filterText||'').trim().toLowerCase();
   els.deckList.innerHTML = '';
@@ -2094,6 +2129,13 @@ function renderDeckList(filterText){
       group.appendChild(head);
       group.appendChild(kids);
       container.appendChild(group);
+      if(node.children.some(c => GROUP_ORDER.includes(c.name))){
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'deck-item';
+        btn.textContent = '📖 Explanation';
+        btn.onclick = () => openExplanation(node.name);
+        kids.appendChild(btn);
+      }
       node.children.forEach(c=>renderNode(c, kids, false));
       return;
     }
@@ -2125,7 +2167,8 @@ function renderDeckList(filterText){
 
   const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
   (function sortTree(nodes){
-    nodes.sort((a, b) => collator.compare(a.name, b.name));
+    const rank = n => GROUP_ORDER.indexOf(n.name);
+    nodes.sort((a, b) => rank(a) - rank(b) || collator.compare(a.name, b.name));
     nodes.forEach(n => sortTree(n.children));
   })(state.library.decksTree);
 
@@ -3223,6 +3266,8 @@ function revokeCcUrls(){
 function resetCreateCardForm(){
   ccEl('ccTokenRow').hidden = true;
   ccEl('ccParts').hidden = true;
+  ccEl('ccTopicRow').hidden = false;
+  ccEl('ccTopic').value = ''; ccEl('ccGroup').value = '';
   fillPosPhonetic('');
   els.ccWord.value = '';
   els.ccMeaning.value = '';
@@ -3308,6 +3353,9 @@ async function openEditCardModal(noteId){
     const c = data.cards.find(x => x.noteId === noteId);
     if(!c){ showToast('Không tìm thấy thẻ.'); return; }
     els.ccWord.value = c.word || '';
+    ccEl('ccTopicRow').hidden = false;
+    ccEl('ccTopic').value = c.topic || '';
+    ccEl('ccGroup').value = c.group || '';
     fillPosPhonetic(c.phonetic);
     els.ccMeaning.value = c.meaning || '';
     els.ccDefEn.value = c.defEn || '';
@@ -3328,6 +3376,7 @@ async function openEditCardModal(noteId){
   } else {
     // ===== Thẻ từ .apkg — dùng override =====
     els.ccWord.value = card.word || '';
+    ccEl('ccTopicRow').hidden = true;
     fillPosPhonetic(card.phonetic);
     els.ccMeaning.value = card.meaning || '';
     els.ccDefEn.value = card.contextEn || '';
@@ -3546,14 +3595,16 @@ async function saveCustomCardFromForm(){
     savedCard = card;
   }
 
+  savedCard.topic = ccEl('ccTopic').value.trim().replace(/::/g, ' ');
+  savedCard.group = ccEl('ccGroup').value;
   await saveCustomCardsData(data);
   closeCreateCardModal();
   await refreshLibrary();
 
   if(state.customLib){
-    const deckId = CUSTOM_LIB_SOURCE_KEY + '|' + CUSTOM_DECK_ID;
-    const node = findNodeById(state.library.decksTree, deckId);
-    if(node && node.noteIds.length){
+    const find = nodes => { for(const n of nodes){ const hit = n.noteIds.includes(savedCard.noteId) && n.id ? n : find(n.children); if(hit) return hit; } };
+    const node = find(state.library.decksTree);
+    if(node){
       openDeck(node);
       const idx = node.noteIds.indexOf(savedCard.noteId);
       if(idx >= 0){ state.index = idx; renderCard(); }
