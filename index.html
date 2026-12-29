@@ -718,6 +718,13 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
           <span class="field-label">Từ tiếng Anh<span class="req">*</span></span>
           <input id="ccWord" type="text" placeholder="hello" autocomplete="off">
         </label>
+        <div class="field">
+          <button type="button" id="ccSplit">✂ Tách cụm từ thành từng phần</button>
+          <div id="ccParts" hidden>
+            <div id="ccPartRows"></div>
+            <button type="button" id="ccAddPart">+ Thêm phần</button>
+          </div>
+        </div>
         <label class="field" id="ccTokenRow" hidden>
           <span class="field-label">GitHub token (để lưu cho mọi người)</span>
           <input id="ccToken" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
@@ -3215,6 +3222,7 @@ function revokeCcUrls(){
 }
 function resetCreateCardForm(){
   ccEl('ccTokenRow').hidden = true;
+  ccEl('ccParts').hidden = true;
   fillPosPhonetic('');
   els.ccWord.value = '';
   els.ccMeaning.value = '';
@@ -3241,6 +3249,45 @@ function openCreateCardModal(){
   setTimeout(()=> els.ccWord.focus(), 60);
 }
 const ccEl = (id) => document.getElementById(id);
+// ===== Nhập collocation / phrasal verb theo từng phần =====
+const PART_TYPES = ['S','V','O','N','adj','adv','prep'];
+function syncParts(){
+  const parts = [...ccEl('ccPartRows').children]
+    .map(row => ({ text: row.querySelector('input').value.trim(), type: row.querySelector('select').value }))
+    .filter(p => p.text);
+  // phần có từ 2 chữ trở lên phải bọc [loại:…] để tô đúng màu
+  const wrap = parts.some(p => /\s/.test(p.text));
+  els.ccWord.value = parts.map(p => wrap ? '[' + p.type.toLowerCase() + ':' + p.text + ']' : p.text).join(' ');
+  ccEl('ccPos').value = parts.map(p => p.type).join(' + ');
+}
+function addPartRow(text, type){
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:.5rem;margin:.4rem 0';
+  const input = document.createElement('input');
+  input.type = 'text'; input.value = text || ''; input.placeholder = 'từ'; input.style.cssText = 'flex:1;min-width:0';
+  const select = document.createElement('select');
+  PART_TYPES.forEach(t => select.add(new Option(t, t)));
+  select.value = PART_TYPES.find(t => t.toLowerCase() === String(type).toLowerCase()) || 'N';
+  const del = document.createElement('button');
+  del.type = 'button'; del.textContent = '✕';
+  del.onclick = () => { row.remove(); syncParts(); };
+  input.oninput = select.onchange = syncParts;
+  row.append(input, select, del);
+  ccEl('ccPartRows').append(row);
+}
+ccEl('ccSplit').onclick = () => {
+  const box = ccEl('ccParts');
+  box.hidden = !box.hidden;
+  if(box.hidden) return;
+  ccEl('ccPartRows').textContent = '';
+  const tokens = els.ccWord.value.match(/\[\w+:[^\]]*\]|[^\s\[\]]+/g) || ['', ''];
+  const types = ccEl('ccPos').value.split('+').map(t => t.trim());
+  tokens.forEach((tok, i) => {
+    const m = tok.match(/^\[(\w+):([^\]]*)\]$/);
+    addPartRow(m ? m[2] : tok, m ? m[1] : types[i] || (i ? 'N' : 'V'));
+  });
+};
+ccEl('ccAddPart').onclick = () => addPartRow('', 'N');
 function fillPosPhonetic(value){
   const m = String(value || '').match(/^<i>\((.*?)\)<\/i>\s*(?:<br>)?\s*([\s\S]*)$/);
   ccEl('ccPos').value = m ? m[1] : '';
