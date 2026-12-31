@@ -180,6 +180,7 @@ const deckOf=c=>c.deck||'Thẻ mới thêm';
 function fillDecks(cards){$('decks').replaceChildren(...[...new Set(cards.map(c=>deckOf(c).split('::')[0]))].map(n=>new Option(n)));}
 fetch('extra.json',{cache:'no-store'}).then(r=>r.ok?r.json():{cards:[]}).then(d=>fillDecks(d.cards)).catch(()=>{});
 function render(cards){
+  queueMicrotask(label);
   fillDecks(cards);
   $('list').replaceChildren(...cards.map(c=>{
     const li=document.createElement('li'), b=document.createElement('button');
@@ -201,7 +202,11 @@ async function run(job){
   try{await job();}catch(e){say(e.message);}
   document.querySelectorAll('button').forEach(b=>b.disabled=false);
 }
-$('show').onclick=()=>run(async()=>{const c=await readCards(await head()); render(c); say(c.length+' thẻ.');});
+const label=()=>$('show').textContent=$('list').children.length&&!$('list').hidden?'Ẩn danh sách':'Xem thẻ đã đăng';
+$('show').onclick=()=>{
+  if($('list').children.length&&!$('list').hidden){$('list').hidden=true; say(''); return label();}
+  run(async()=>{const c=await readCards(await head()); $('list').hidden=false; render(c); say(c.length+' thẻ.');});
+};
 $('add').onclick=()=>run(async()=>{
   const card={id:Date.now()}, keys=['deck','word','pos','phonetic','meaning','defEn','exampleEn','dictRaw'];
   for(const k of keys) card[k]=$(k).value.trim();
