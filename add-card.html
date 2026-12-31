@@ -117,8 +117,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #list{list-style:none;margin:0;padding:0}#list li{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding:.5rem 0;overflow-wrap:anywhere}
 #msg{position:sticky;bottom:1rem;margin:0;text-align:center;color:var(--gold-bright);background:var(--bg-2);border-radius:100px;padding:.5rem 1rem}#msg:empty{display:none}
 .modal-foot:empty{display:none}
-select,#ccPartRows input{background:var(--bg-2);color:var(--ink);border:1px solid var(--panel-border);border-radius:var(--radius-s);padding:.5rem;font:inherit}
-#ccPartRows button{color:var(--ink)}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet"></head><body>
 <main class="wrap">
 <a href="./" style="color:var(--gold)">← Về trang học</a>
@@ -127,13 +125,9 @@ select,#ccPartRows input{background:var(--bg-2);color:var(--ink);border:1px soli
 <label class="field"><span class="field-label">GitHub token</span><input id="token" type="password" autocomplete="off"></label>
 </div><footer class="modal-foot"></footer></section>
 <section class="modal-panel"><header class="modal-head"><h3>✎ Tạo thẻ mới</h3></header><div class="modal-body">
-<label class="field"><span class="field-label">Chủ đề / bộ thẻ chính (chọn có sẵn hoặc gõ tên mới)<span class="req">*</span></span><input id="deck" type="text" list="decks" autocomplete="off"></label><datalist id="decks"></datalist>
-<label class="field"><span class="field-label">Bộ thẻ con</span><select id="group"><option value="">(không chia)</option><option>Phenomenon</option><option>Causes</option><option>Effects</option><option>Solutions</option></select></label>
+<label class="field"><span class="field-label">Bộ thẻ (chọn bộ có sẵn hoặc gõ tên mới)<span class="req">*</span></span><input id="deck" type="text" list="decks" autocomplete="off"></label><datalist id="decks"></datalist>
 <p class="field-label">Mọi ô dưới đây đều dùng được &lt;b&gt;in đậm&lt;/b&gt;, &lt;i&gt;in nghiêng&lt;/i&gt;, &lt;u&gt;gạch chân&lt;/u&gt;, &lt;br&gt; xuống dòng, &lt;ul&gt;&lt;li&gt;danh sách&lt;/li&gt;&lt;/ul&gt;.</p>
 <label class="field"><span class="field-label">Từ tiếng Anh<span class="req">*</span></span><input id="word" type="text" autocomplete="off"></label>
-<div class="field"><button type="button" class="save-sentence-btn" id="ccSplit">✂ Tách cụm từ thành từng phần</button>
-<div id="ccParts" hidden><div id="ccPartRows"></div><button type="button" class="link-btn" id="ccAddPart">+ Thêm phần</button></div></div>
-<label class="field"><span class="field-label">Loại từ</span><input id="pos" type="text" autocomplete="off" placeholder="n, v, adj… hoặc V + N"></label>
 <label class="field"><span class="field-label">Phiên âm</span><input id="phonetic" type="text" autocomplete="off" placeholder="/ˈvəʊ.kæb/"></label>
 <label class="field"><span class="field-label">Nghĩa tiếng Việt<span class="req">*</span></span><input id="meaning" type="text" autocomplete="off"></label>
 <label class="field"><span class="field-label">Nghĩa tiếng Anh</span><textarea id="defEn" rows="2"></textarea></label>
@@ -177,7 +171,7 @@ async function readCards(sha){
   }catch(e){ if(e.status===404) return []; throw e; }
 }
 const deckOf=c=>c.deck||'Thẻ mới thêm';
-function fillDecks(cards){$('decks').replaceChildren(...[...new Set(cards.map(c=>deckOf(c).split('::')[0]))].map(n=>new Option(n)));}
+function fillDecks(cards){$('decks').replaceChildren(...[...new Set(cards.map(deckOf))].map(n=>new Option(n)));}
 fetch('extra.json',{cache:'no-store'}).then(r=>r.ok?r.json():{cards:[]}).then(d=>fillDecks(d.cards)).catch(()=>{});
 function render(cards){
   fillDecks(cards);
@@ -187,7 +181,14 @@ function render(cards){
     b.onclick=()=>run(async()=>{const s=await head(), left=(await readCards(s)).filter(x=>x.id!==c.id);
       const gone=[c.image,c.audio].filter(Boolean).map(n=>({path:'media/'+n,sha:null}));
       await commit(s,[...gone,{path:'extra.json',content:JSON.stringify({cards:left})}],'Xóa thẻ'); render(left); say('Đã xóa.');});
-    li.append(b); return li;}));
+    const h=document.createElement('button'); h.textContent=c.hidden?'Hiện':'Ẩn'; h.className='link-btn';
+    if(c.hidden) li.style.color='var(--ink-faint)';
+    h.onclick=()=>run(async()=>{const s=await head(), all=await readCards(s), x=all.find(x=>x.id===c.id);
+      if(!x) return say('Thẻ này đã bị xóa.');
+      x.hidden=!c.hidden;
+      await commit(s,[{path:'extra.json',content:JSON.stringify({cards:all})}],x.hidden?'Ẩn thẻ':'Hiện thẻ'); render(all); say(x.hidden?'Đã ẩn.':'Đã hiện lại.');});
+    const act=document.createElement('span'); act.style.cssText='display:flex;gap:.8rem;flex-shrink:0;white-space:nowrap;align-items:center';
+    act.append(h,b); li.append(act); return li;}));
 }
 async function run(job){
   const buttons=document.querySelectorAll('button'); buttons.forEach(b=>b.disabled=true); say('Đang xử lý…');
@@ -196,11 +197,9 @@ async function run(job){
 }
 $('show').onclick=()=>run(async()=>{const c=await readCards(await head()); render(c); say(c.length+' thẻ.');});
 $('add').onclick=()=>run(async()=>{
-  const card={id:Date.now()}, keys=['deck','word','pos','phonetic','meaning','defEn','exampleEn','dictRaw'];
+  const card={id:Date.now()}, keys=['deck','word','phonetic','meaning','defEn','exampleEn','dictRaw'];
   for(const k of keys) card[k]=$(k).value.trim();
   if(!card.deck||!card.word||!card.meaning) return say('Cần nhập bộ thẻ, từ và nghĩa.');
-  card.deck=card.deck.replace(/::/g,' ');
-  if($('group').value) card.deck+='::'+$('group').value;
   const files=[];
   for(const k of ['image','audio']){
     const f=$(k).files[0]; if(!f) continue;
@@ -212,47 +211,8 @@ $('add').onclick=()=>run(async()=>{
   const s=await head(), cards=[...await readCards(s),card];
   await commit(s,[...files,{path:'extra.json',content:JSON.stringify({cards})}],'Thêm thẻ'); render(cards);
   for(const k of [...keys,'image','audio']) if(k!=='deck') $(k).value='';
-  $('ccParts').hidden=true;
   say('Đã đăng. Mọi người sẽ thấy sau vài phút.');
 });
-const PART_TYPES = ['S','V','O','N','adj','adv','prep'];
-function syncParts(){
-  const parts = [...$('ccPartRows').children]
-    .map(row => ({ text: row.querySelector('input').value.trim(), type: row.querySelector('select').value }))
-    .filter(p => p.text);
-  // phần có từ 2 chữ trở lên phải bọc [loại:…] để tô đúng màu
-  const wrap = parts.some(p => /\s/.test(p.text));
-  $('word').value = parts.map(p => wrap ? '[' + p.type.toLowerCase() + ':' + p.text + ']' : p.text).join(' ');
-  $('pos').value = parts.map(p => p.type).join(' + ');
-}
-function addPartRow(text, type){
-  const row = document.createElement('div');
-  row.style.cssText = 'display:flex;gap:.5rem;margin:.4rem 0';
-  const input = document.createElement('input');
-  input.type = 'text'; input.value = text || ''; input.placeholder = 'từ'; input.style.cssText = 'flex:1;min-width:0';
-  const select = document.createElement('select');
-  PART_TYPES.forEach(t => select.add(new Option(t, t)));
-  select.value = PART_TYPES.find(t => t.toLowerCase() === String(type).toLowerCase()) || 'N';
-  const del = document.createElement('button');
-  del.type = 'button'; del.textContent = '✕';
-  del.onclick = () => { row.remove(); syncParts(); };
-  input.oninput = select.onchange = syncParts;
-  row.append(input, select, del);
-  $('ccPartRows').append(row);
-}
-$('ccSplit').onclick = () => {
-  const box = $('ccParts');
-  box.hidden = !box.hidden;
-  if(box.hidden) return;
-  $('ccPartRows').textContent = '';
-  const tokens = $('word').value.match(/\[\w+:[^\]]*\]|[^\s\[\]]+/g) || ['', ''];
-  const types = $('pos').value.split('+').map(t => t.trim());
-  tokens.forEach((tok, i) => {
-    const m = tok.match(/^\[(\w+):([^\]]*)\]$/);
-    addPartRow(m ? m[2] : tok, m ? m[1] : types[i] || (i ? 'N' : 'V'));
-  });
-};
-$('ccAddPart').onclick=()=>addPartRow('','N');
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob);});
 $('pub').onclick=()=>run(async()=>{
   const file=$('apkg').files[0]; if(!file) return say('Hãy chọn tệp .apkg.');
