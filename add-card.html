@@ -223,6 +223,8 @@ $('add').onclick=()=>run(async()=>{
   say('Đã đăng. Mọi người sẽ thấy sau vài phút.');
 });
 const PART_TYPES = ['S','V','O','N','adj','adv','prep'];
+// loại tự nhập: chữ không dấu, khoảng trắng đổi thành dấu chấm (phr v → phr.v)
+const cleanType = t => String(t || '').trim().replace(/\s+/g, '.').replace(/[^a-z./-]/gi, '').replace(/^[^a-z]+/i, '').slice(0, 12);
 function syncParts(){
   const parts = [...$('ccPartRows').children]
     .map(row => ({ text: row.querySelector('input').value.trim(), type: row.querySelector('select').value }))
@@ -239,11 +241,18 @@ function addPartRow(text, type){
   input.type = 'text'; input.value = text || ''; input.placeholder = 'từ'; input.style.cssText = 'flex:1;min-width:0';
   const select = document.createElement('select');
   PART_TYPES.forEach(t => select.add(new Option(t, t)));
-  select.value = PART_TYPES.find(t => t.toLowerCase() === String(type).toLowerCase()) || 'N';
+  const addType = t => { if(![...select.options].some(o => o.value === t)) select.add(new Option(t, t), select.querySelector('[value="+"]')); select.value = t; };
+  select.add(new Option('✎ Tự nhập…', '+'));
+  addType(PART_TYPES.find(t => t.toLowerCase() === String(type).toLowerCase()) || cleanType(type) || 'N');
+  let last = select.value;
   const del = document.createElement('button');
   del.type = 'button'; del.textContent = '✕';
   del.onclick = () => { row.remove(); syncParts(); };
-  input.oninput = select.onchange = syncParts;
+  input.oninput = syncParts;
+  select.onchange = () => {
+    if(select.value === '+') addType(cleanType(prompt('Nhập loại từ (vd: pron, det, phr.v):')) || last);
+    last = select.value; syncParts();
+  };
   row.append(input, select, del);
   $('ccPartRows').append(row);
 }
@@ -252,10 +261,10 @@ $('ccSplit').onclick = () => {
   box.hidden = !box.hidden;
   if(box.hidden) return;
   $('ccPartRows').textContent = '';
-  const tokens = $('word').value.match(/\[\w+:[^\]]*\]|[^\s\[\]]+/g) || ['', ''];
+  const tokens = $('word').value.match(/\[[a-z.\/-]+:[^\]]*\]|[^\s\[\]]+/gi) || ['', ''];
   const types = $('pos').value.split('+').map(t => t.trim());
   tokens.forEach((tok, i) => {
-    const m = tok.match(/^\[(\w+):([^\]]*)\]$/);
+    const m = tok.match(/^\[([a-z.\/-]+):([^\]]*)\]$/i);
     addPartRow(m ? m[2] : tok, m ? m[1] : types[i] || (i ? 'N' : 'V'));
   });
 };
