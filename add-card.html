@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .wrap .modal-head h3{margin:0}
 .field input[type="password"]{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius-s);color:var(--ink);padding:.6rem .75rem;font:inherit}
 .save-sentence-btn{border:1px solid var(--gold-dim);background:rgba(205,168,106,.08)}
-#list{list-style:none;margin:0;padding:0}#list li{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding:.5rem 0;overflow-wrap:anywhere}
+#list{list-style:none;margin:0;padding:0}#list li{border-top:1px solid var(--line);padding:.5rem 0;overflow-wrap:anywhere}
 #msg{position:sticky;bottom:1rem;margin:0;text-align:center;color:var(--gold-bright);background:var(--bg-2);border-radius:100px;padding:.5rem 1rem}#msg:empty{display:none}
 .modal-foot:empty{display:none}
 select,#ccPartRows input{background:var(--bg-2);color:var(--ink);border:1px solid var(--panel-border);border-radius:var(--radius-s);padding:.5rem;font:inherit}
@@ -179,23 +179,63 @@ async function readCards(sha){
 const deckOf=c=>c.deck||'Thẻ mới thêm';
 function fillDecks(cards){$('decks').replaceChildren(...[...new Set(cards.map(c=>deckOf(c).split('::')[0]))].map(n=>new Option(n)));}
 fetch('extra.json',{cache:'no-store'}).then(r=>r.ok?r.json():{cards:[]}).then(d=>fillDecks(d.cards)).catch(()=>{});
+const opened=new Set();
+const el=(tag,props)=>Object.assign(document.createElement(tag),props);
+function row(text,buttons){
+  const div=el('div'), act=el('span');
+  div.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:1rem';
+  act.style.cssText='display:flex;gap:.8rem;flex-shrink:0;white-space:nowrap';
+  act.append(...buttons);
+  div.append(typeof text==='string'?el('span',{textContent:text}):text,act);
+  return div;
+}
+// ẩn / hiện nhiều thẻ trong một lần lưu
+const setHidden=(ids,hidden)=>run(async()=>{
+  const s=await head(), all=await readCards(s);
+  all.forEach(c=>{if(ids.includes(c.id)) c.hidden=hidden;});
+  await commit(s,[{path:'extra.json',content:JSON.stringify({cards:all})}],hidden?'Ẩn thẻ':'Hiện thẻ');
+  render(all); say(hidden?'Đã ẩn.':'Đã hiện lại.');
+});
+const hideButton=(cards,hideText,showText)=>{
+  const off=cards.every(c=>c.hidden);
+  return el('button',{type:'button',className:'link-btn',textContent:off?showText:hideText,onclick:()=>setHidden(cards.map(c=>c.id),!off)});
+};
+const remove=c=>run(async()=>{
+  const s=await head(), left=(await readCards(s)).filter(x=>x.id!==c.id);
+  const gone=[c.image,c.audio].filter(Boolean).map(n=>({path:'media/'+n,sha:null}));
+  await commit(s,[...gone,{path:'extra.json',content:JSON.stringify({cards:left})}],'Xóa thẻ'); render(left); say('Đã xóa.');
+});
+function cardItem(c){
+  const li=el('li'), line=row((c.word+': '+c.meaning).replace(/<[^>]*>/g,''),[
+    hideButton([c],'Ẩn','Hiện'), el('button',{type:'button',className:'link-btn',textContent:'Xóa',onclick:()=>remove(c)})]);
+  if(c.hidden) line.style.color='var(--ink-faint)';
+  li.append(line); return li;
+}
+function deckItem(name,cards){
+  const li=el('li'), sub=el('ul');
+  sub.style.cssText='list-style:none;margin:.3rem 0 0;padding-left:1rem';
+  const title=el('button',{type:'button'});
+  title.style.cssText='color:var(--gold-bright);font-size:.95rem;text-align:left;flex:1;padding:0';
+  const draw=()=>{
+    const open=opened.has(name);
+    title.textContent=(open?'▾ ':'▸ ')+name.replace(/::/g,' › ')+' ('+cards.length+')';
+    title.setAttribute('aria-expanded',open);
+    sub.replaceChildren(...(open?cards.map(cardItem):[]));
+  };
+  title.onclick=()=>{opened.has(name)?opened.delete(name):opened.add(name); draw();};
+  li.append(row(title,[hideButton(cards,'Ẩn cả bộ','Hiện cả bộ')]),sub); draw(); return li;
+}
 function render(cards){
   queueMicrotask(label);
   fillDecks(cards);
-  $('list').replaceChildren(...cards.map(c=>{
-    const li=document.createElement('li'), b=document.createElement('button');
-    li.textContent='['+deckOf(c)+'] '+(c.word+': '+c.meaning).replace(/<[^>]*>/g,'')+' '; b.textContent='Xóa'; b.className='link-btn';
-    b.onclick=()=>run(async()=>{const s=await head(), left=(await readCards(s)).filter(x=>x.id!==c.id);
-      const gone=[c.image,c.audio].filter(Boolean).map(n=>({path:'media/'+n,sha:null}));
-      await commit(s,[...gone,{path:'extra.json',content:JSON.stringify({cards:left})}],'Xóa thẻ'); render(left); say('Đã xóa.');});
-    const h=document.createElement('button'); h.textContent=c.hidden?'Hiện':'Ẩn'; h.className='link-btn';
-    if(c.hidden) li.style.color='var(--ink-faint)';
-    h.onclick=()=>run(async()=>{const s=await head(), all=await readCards(s), x=all.find(x=>x.id===c.id);
-      if(!x) return say('Thẻ này đã bị xóa.');
-      x.hidden=!c.hidden;
-      await commit(s,[{path:'extra.json',content:JSON.stringify({cards:all})}],x.hidden?'Ẩn thẻ':'Hiện thẻ'); render(all); say(x.hidden?'Đã ẩn.':'Đã hiện lại.');});
-    const act=document.createElement('span'); act.style.cssText='display:flex;gap:.8rem;flex-shrink:0;white-space:nowrap;align-items:center';
-    act.append(h,b); li.append(act); return li;}));
+  const decks=new Map();
+  cards.forEach(c=>{const n=deckOf(c); if(!decks.has(n)) decks.set(n,[]); decks.get(n).push(c);});
+  const items=[...decks].map(([n,list])=>deckItem(n,list));
+  if(cards.length){
+    const top=el('li'); top.append(row(cards.length+' thẻ',[hideButton(cards,'Ẩn toàn bộ thẻ','Hiện toàn bộ thẻ')]));
+    items.unshift(top);
+  }
+  $('list').replaceChildren(...items);
 }
 async function run(job){
   const buttons=document.querySelectorAll('button'); buttons.forEach(b=>b.disabled=true); say('Đang xử lý…');

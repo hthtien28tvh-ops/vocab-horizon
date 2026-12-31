@@ -3838,7 +3838,7 @@ async function loadSharedDeck(){
     try{ localStorage.setItem('btv:sharedver3', String(info.version)); }catch(e){}
     rebuildMerged();
     backToLibrary();
-    els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
+    els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library?.totalCards || 0} từ vựng`;
     renderDeckList('');
     updateSentencesTabCount();
   }catch(e){
@@ -3925,7 +3925,7 @@ async function loadExtraCards(){
     state.libraries = [...state.libraries.filter(l => !String(l.sourceKey).startsWith(KEY)), ...libs];
     rebuildMerged();
     backToLibrary();
-    els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library.totalCards} từ vựng`;
+    els.stageMeta.textContent = `${state.libraries.length} cuốn sổ · ${state.library?.totalCards || 0} từ vựng`;
     renderDeckList('');
     updateSentencesTabCount();
     loadExtraMedia(cards, libs);
