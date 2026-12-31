@@ -267,6 +267,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
 .diff-deck-card.level-veryhard .ddc-letter{color:#eda199;border-color:rgba(200,100,95,.55);}
 .diff-deck-card.level-veryhard .ddc-name{color:#eda199;}
 .panel-view{flex:1;padding:1.6rem clamp(1.2rem,5vw,4rem) 2.6rem;overflow-y:auto;}
+#mapView.hidden{display:none !important}
 .panel-view h2{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--ink);font-size:1.3rem;margin-bottom:1.3rem;}
 .empty-hint{color:var(--ink-faint);font-size:.92rem;font-style:italic;font-family:var(--serif);}
 .sentence-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;}
@@ -498,6 +499,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
 #frontMain ul,#backMain ul,#ctxEnText ul,#exEnText ul,#frontMain ol,#backMain ol,#ctxEnText ol,#exEnText ol{display:inline-block;text-align:left;margin:.25rem 0;padding-left:1.4rem}
 /* loại từ đứng cạnh từ */
 .pos-tag{font-style:normal;font-size:1em;font-weight:400;margin-left:.25em;white-space:nowrap}
+.pos-pattern{display:block;font-style:italic;font-size:.7em;font-weight:400;margin-top:.3rem}
 .wordmark,.hero-hint{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:.05em;text-rendering:geometricPrecision}
 .wordmark{font-size:1.08rem}
 .hero-hint{font-size:1.07rem}
@@ -516,7 +518,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
   .study-head{margin-bottom:.4rem}
   .flashcard{aspect-ratio:auto;max-height:none;flex-shrink:0;height:calc(1.5 * min(133.33vw - 24px, 100vh - 380px, 70vh))}
 }
-.svo-s{color:#7cc4ff}.svo-v{color:#ff9a8b}.svo-o{color:#9be29b}
+.svo-s{color:#7cc4ff}.svo-v{color:#ff9a8b}.svo-o{color:#9be29b}.svo-n{color:#c9a2ff}.svo-adj{color:#ffd166}.svo-adv{color:#ff8fd0}.svo-prep{color:#4fd8c4}
 </style>
 </head>
 <body>
@@ -553,7 +555,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
         <input id="deckSearch" name="deck-filter" type="search" data-lpignore="true" placeholder="Tìm cuốn sổ…" autocomplete="off">
       </div>
       <div class="sidebar-cta">
-        <button type="button" class="create-card-cta" id="ktOpen" style="margin-bottom:.6rem">Nhập kiến thức nền</button>
+        <button type="button" class="create-card-cta" id="ktOpen" style="margin-bottom:.6rem">🧠 Mind map kiến thức</button>
         <button id="createCardBtn" type="button" class="create-card-cta" title="Mở trang tạo thẻ">
           <span class="plus">＋</span><span>Tạo thẻ mới</span>
         </button>
@@ -568,6 +570,7 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
     <main class="stage" id="stage">
       <nav class="stage-tabs" id="stageTabs">
         <button class="stage-tab is-active" id="tabStudy" type="button" data-view="study">Ôn tập</button>
+        <button class="stage-tab" id="tabMap" type="button" data-view="map">🧠 Mind map</button>
         <button class="stage-tab" id="tabSentences" type="button" data-view="sentences">Câu đã đặt<span class="cnt" id="tabSentencesCount">0</span></button>
         <button class="stage-tab" id="tabReview" type="button" data-view="review">Theo độ khó</button>
       </nav>
@@ -684,6 +687,10 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
         </div>
       </div>
 
+      <div class="panel-view hidden" id="mapView" style="padding:.8rem;overflow:hidden;display:flex;flex-direction:column;min-height:0">
+        <iframe id="mapFrame" title="Mind map kiến thức" style="flex:1;width:100%;min-height:70vh;border:0;border-radius:14px"></iframe>
+      </div>
+
       <div class="panel-view hidden" id="sentencesView">
         <h2>Câu đã đặt</h2>
         <div id="sentencesList"></div>
@@ -717,13 +724,26 @@ kbd{font-family:var(--sans);font-size:.72em;color:var(--ink-faint);border:1px so
           <span class="field-label">Từ tiếng Anh<span class="req">*</span></span>
           <input id="ccWord" type="text" placeholder="hello" autocomplete="off">
         </label>
+        <div id="ccTopicRow">
+          <label class="field"><span class="field-label">Chủ đề (bộ thẻ chính)</span>
+            <input id="ccTopic" type="text" placeholder="vd: Environment" autocomplete="off"></label>
+          <label class="field"><span class="field-label">Bộ thẻ con</span>
+            <select id="ccGroup"><option value="">(không chia)</option><option>Kiến thức nền</option><option>Phenomenon</option><option>Causes</option><option>Effects</option><option>Solutions</option></select></label>
+        </div>
+        <div class="field">
+          <button type="button" id="ccSplit">✂ Tách cụm từ thành từng phần</button>
+          <div id="ccParts" hidden>
+            <div id="ccPartRows"></div>
+            <button type="button" id="ccAddPart">+ Thêm phần</button>
+          </div>
+        </div>
         <label class="field" id="ccTokenRow" hidden>
           <span class="field-label">GitHub token (để lưu cho mọi người)</span>
           <input id="ccToken" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
         </label>
         <label class="field">
           <span class="field-label">Loại từ</span>
-          <input id="ccPos" type="text" placeholder="n, v, adj, adv…" autocomplete="off">
+          <input id="ccPos" type="text" placeholder="n, v, adj… hoặc V + N" autocomplete="off">
         </label>
         <label class="field">
           <span class="field-label">Phiên âm</span>
@@ -1653,22 +1673,20 @@ async function buildCustomLibrary(){
     },
   }));
 
-  const cardsByDeckId = { [CUSTOM_DECK_ID]: entries };
-  const decksTree = [{
-    id: CUSTOM_DECK_ID,
-    name: 'Thẻ tự tạo',
-    fullName: 'Thẻ tự tạo',
-    children: [],
-    cardCount: entries.length,
-    noteIds: entries.map(e => e.noteId),
-    totalCardCount: entries.length,
-  }];
+  const decks = {}, cardsByDeckId = {};
+  sorted.forEach((c, i) => {
+    const name = ['Thẻ tự tạo', c.topic, c.topic && c.group].filter(Boolean).join('::');
+    const id = c.topic ? 'custom:' + name : CUSTOM_DECK_ID;
+    decks[id] = { name };
+    (cardsByDeckId[id] = cardsByDeckId[id] || []).push(entries[i]);
+  });
+  const decksTree = buildDeckTree(decks, cardsByDeckId);
 
   return {
     sourceKey: CUSTOM_LIB_SOURCE_KEY,
     fileName: 'Thẻ tự tạo',
     decksTree, cardsByDeckId, mediaBlobs,
-    totalCards: entries.length, totalDecks: 1,
+    totalCards: entries.length, totalDecks: Object.keys(decks).length,
     isCustom: true,
   };
 }
@@ -1995,7 +2013,7 @@ const els = {
   loading: $('#loading'), loadingText: $('#loadingText'), loadingBar: $('#loadingBar'),
   dropOverlay: $('#dropOverlay'), toast: $('#toast'), audioPlayer: $('#audioPlayer'),
   backupInput: $('#backupInput'),
-  tabStudy: $('#tabStudy'), tabSentences: $('#tabSentences'), tabReview: $('#tabReview'),
+  tabStudy: $('#tabStudy'), tabMap: $('#tabMap'), mapView: $('#mapView'), mapFrame: $('#mapFrame'), tabSentences: $('#tabSentences'), tabReview: $('#tabReview'),
   tabSentencesCount: $('#tabSentencesCount'),
   sentencesView: $('#sentencesView'), sentencesList: $('#sentencesList'),
   reviewView: $('#reviewView'), diffDeckGrid: $('#diffDeckGrid'),
@@ -2043,6 +2061,8 @@ function masteredCountForNode(node){
   })(node);
   return count;
 }
+const GROUP_ORDER = ['Kiến thức nền','Phenomenon','Causes','Effects','Solutions'];
+
 function renderDeckList(filterText){
   const filter = (filterText||'').trim().toLowerCase();
   els.deckList.innerHTML = '';
@@ -2071,6 +2091,7 @@ function renderDeckList(filterText){
         if(e.target.classList.contains('lib-del')) return;
         const nowOpen = group.classList.toggle('is-open');
         state.openGroups[groupKey] = nowOpen;
+        showMindMap(node);
       });
       if(isLibraryWrapper){
         const delBtn = document.createElement('button');
@@ -2103,7 +2124,7 @@ function renderDeckList(filterText){
         <span class="d-bar"><i style="width:${pct}%"></i></span>
       `;
       item.querySelector('.d-name').textContent = node.name;
-      item.addEventListener('click', ()=> openDeck(node));
+      item.addEventListener('click', ()=>{ openDeck(node); showMindMap(node); });
       container.appendChild(item);
       if(hasChildren){
         const kids = document.createElement('div');
@@ -2117,11 +2138,22 @@ function renderDeckList(filterText){
 
   const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
   (function sortTree(nodes){
-    nodes.sort((a, b) => collator.compare(a.name, b.name));
+    const rank = n => GROUP_ORDER.indexOf(n.name);
+    nodes.sort((a, b) => rank(a) - rank(b) || collator.compare(a.name, b.name));
     nodes.forEach(n => sortTree(n.children));
   })(state.library.decksTree);
 
   state.library.decksTree.forEach(n => renderNode(n, els.deckList, n.isLibraryWrapper));
+}
+
+// bấm một chủ đề (hoặc nhánh) của mind map ở tủ sách thì nhảy sang tab Mind map
+function showMindMap(node){
+  if(node.librarySourceKey !== 'shared::extra::Kiến thức nền') return;
+  const topic = (node.fullName || '').split('::')[1];
+  if(!topic) return; // cuốn gốc chỉ mở ra danh sách chủ đề
+  const src = 'knowledge.html?embed=1&topic=' + encodeURIComponent(topic);
+  if(els.mapFrame.getAttribute('src') !== src) els.mapFrame.src = src;
+  switchStageTab('map');
 }
 
 /* ===== STUDY FLOW ===== */
@@ -2144,13 +2176,14 @@ function openDeck(node){
   state.order = buildOrder(node);
   state.index = 0;
   state.flipped = false;
+  els.mapView.classList.add('hidden');
   els.sentencesView.classList.add('hidden');
   els.reviewView.classList.add('hidden');
   els.stagePrompt.classList.add('hidden');
   els.studyView.classList.remove('hidden');
   els.deckTitle.textContent = node.name;
   state.activeTab = 'study';
-  [els.tabStudy, els.tabSentences, els.tabReview].forEach(b=> b.classList.toggle('is-active', b.dataset.view==='study'));
+  [els.tabStudy, els.tabMap, els.tabSentences, els.tabReview].forEach(b=> b.classList.toggle('is-active', b.dataset.view==='study'));
   renderDeckList(els.deckSearch.value);
   closeSidebarOnMobile();
   renderCard();
@@ -2161,7 +2194,7 @@ function backToLibrary(){
   state.currentDeckNode = null;
   state.currentDeckSourceKey = null;
   els.studyView.classList.add('hidden');
-  els.stagePrompt.classList.remove('hidden');
+  if(state.activeTab !== 'map') els.stagePrompt.classList.remove('hidden');
   renderDeckList(els.deckSearch.value);
 }
 function currentCardEntry(){
@@ -2311,16 +2344,56 @@ async function playSequence(slots){
 }
 
 // Cho phép <b>, <i>, <u>, <br>… trong mọi trường; thẻ HTML khác bị lọc bỏ
-const unSVO=t=>String(t||'').replace(/\[[svo]:([^\]]*)\]/gi,'$1');
+const unSVO=t=>String(t||'').replace(/\[(?:s|v|o|n|adj|adv|prep):([^\]]*)\]/gi,'$1');
 function rich(t){ return svo(sanitizeDictHtml(String(t || '').replace(/\s*(<\/?(?:ul|ol|li)>)\s*/gi,'$1').replace(/\r?\n/g,'<br>'), true)); }
-function svo(h){ return h.replace(/\[([svo]):([^\]]*)\]/gi,(m,r,x)=>'<span class="svo-'+r.toLowerCase()+'">'+x+'</span>'); }
+function svo(h){ return h.replace(/\[(s|v|o|n|adj|adv|prep):([^\]]*)\]/gi,(m,r,x)=>'<span class="svo-'+r.toLowerCase()+'">'+x+'</span>'); }
 function plainText(t){ t=unSVO(t);
   return new DOMParser().parseFromString(String(t || '').replace(/<br\s*\/?>|\r?\n/gi,' '), 'text/html').body.textContent;
+}
+// tô màu các ký hiệu S, V, O, N, adj, adv, prep trong loại từ / công thức
+function colorTypes(el){
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const texts = []; while(walker.nextNode()) texts.push(walker.currentNode);
+  texts.forEach(node => {
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/\b(adj|adv|prep|s|v|o|n)\b/i).forEach((part, i) => {
+      if(i % 2){
+        const span = document.createElement('span');
+        span.className = 'svo-' + part.toLowerCase(); span.textContent = part;
+        frag.append(span);
+      } else if(part) frag.append(part);
+    });
+    node.replaceWith(frag);
+  });
+}
+// tô màu cụm từ theo công thức khi số từ khớp số thành phần (pay attention ↔ V + N)
+function colorWords(main, pattern){
+  const node = main.firstChild;
+  if(main.childNodes.length !== 1 || node.nodeType !== 3) return; // đã tô tay bằng [v:…] thì giữ nguyên
+  const words = node.textContent.trim().split(/\s+/);
+  const types = pattern.split('+').map(t => t.trim().toLowerCase());
+  if(words.length !== types.length || !types.every(t => /^(s|v|o|n|adj|adv|prep)$/.test(t))) return;
+  const spans = words.flatMap((w, i) => {
+    const span = document.createElement('span');
+    span.className = 'svo-' + types[i]; span.textContent = w;
+    return i ? [' ', span] : [span];
+  });
+  node.replaceWith(...spans);
 }
 function movePos(main, sub){
   const tag = sub.firstElementChild;
   if(!tag || tag.tagName !== 'I' || sub.firstChild !== tag || !/^\(.*\)$/.test(tag.textContent)) return;
-  tag.className = 'pos-tag';
+  // cấu trúc collocation / phrasal verb (có dấu +, vd: V + N): xuống dòng dưới từ, bỏ ngoặc
+  const isPattern = tag.textContent.includes('+');
+  tag.className = isPattern ? 'pos-pattern' : 'pos-tag';
+  if(isPattern){
+    const walker = document.createTreeWalker(tag, NodeFilter.SHOW_TEXT);
+    const texts = []; while(walker.nextNode()) texts.push(walker.currentNode);
+    texts[0].textContent = texts[0].textContent.replace(/^\s*\(/, '');
+    texts[texts.length-1].textContent = texts[texts.length-1].textContent.replace(/\)\s*$/, '');
+  }
+  if(isPattern) colorWords(main, tag.textContent);
+  colorTypes(tag);
   if(tag.nextSibling && tag.nextSibling.nodeName === 'BR') tag.nextSibling.remove();
   main.append(tag);
 }
@@ -2483,9 +2556,14 @@ function updateSentencesTabCount(){
 }
 function switchStageTab(view){
   state.activeTab = view;
-  [els.tabStudy, els.tabSentences, els.tabReview].forEach(b=>{
+  [els.tabStudy, els.tabMap, els.tabSentences, els.tabReview].forEach(b=>{
     b.classList.toggle('is-active', b.dataset.view === view);
   });
+  els.mapView.classList.toggle('hidden', view !== 'map');
+  if(view === 'map'){
+    if(!els.mapFrame.getAttribute('src')) els.mapFrame.src = 'knowledge.html?embed=1';
+    closeSidebarOnMobile();
+  }
   els.sentencesView.classList.toggle('hidden', view !== 'sentences');
   els.reviewView.classList.toggle('hidden', view !== 'review');
   const showStudy = view === 'study';
@@ -3140,7 +3218,7 @@ function initStudyControls(){
   });
 }
 function initSentenceAndTabs(){
-  [els.tabStudy, els.tabSentences, els.tabReview].forEach(btn=>{
+  [els.tabStudy, els.tabMap, els.tabSentences, els.tabReview].forEach(btn=>{
     btn.addEventListener('click', ()=> switchStageTab(btn.dataset.view));
   });
   els.saveSentenceBtn.addEventListener('click', ()=>{
@@ -3174,6 +3252,9 @@ function revokeCcUrls(){
 }
 function resetCreateCardForm(){
   ccEl('ccTokenRow').hidden = true;
+  ccEl('ccParts').hidden = true;
+  ccEl('ccTopicRow').hidden = false;
+  ccEl('ccTopic').value = ''; ccEl('ccGroup').value = '';
   fillPosPhonetic('');
   els.ccWord.value = '';
   els.ccMeaning.value = '';
@@ -3200,6 +3281,45 @@ function openCreateCardModal(){
   setTimeout(()=> els.ccWord.focus(), 60);
 }
 const ccEl = (id) => document.getElementById(id);
+// ===== Nhập collocation / phrasal verb theo từng phần =====
+const PART_TYPES = ['S','V','O','N','adj','adv','prep'];
+function syncParts(){
+  const parts = [...ccEl('ccPartRows').children]
+    .map(row => ({ text: row.querySelector('input').value.trim(), type: row.querySelector('select').value }))
+    .filter(p => p.text);
+  // phần có từ 2 chữ trở lên phải bọc [loại:…] để tô đúng màu
+  const wrap = parts.some(p => /\s/.test(p.text));
+  els.ccWord.value = parts.map(p => wrap ? '[' + p.type.toLowerCase() + ':' + p.text + ']' : p.text).join(' ');
+  ccEl('ccPos').value = parts.map(p => p.type).join(' + ');
+}
+function addPartRow(text, type){
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:.5rem;margin:.4rem 0';
+  const input = document.createElement('input');
+  input.type = 'text'; input.value = text || ''; input.placeholder = 'từ'; input.style.cssText = 'flex:1;min-width:0';
+  const select = document.createElement('select');
+  PART_TYPES.forEach(t => select.add(new Option(t, t)));
+  select.value = PART_TYPES.find(t => t.toLowerCase() === String(type).toLowerCase()) || 'N';
+  const del = document.createElement('button');
+  del.type = 'button'; del.textContent = '✕';
+  del.onclick = () => { row.remove(); syncParts(); };
+  input.oninput = select.onchange = syncParts;
+  row.append(input, select, del);
+  ccEl('ccPartRows').append(row);
+}
+ccEl('ccSplit').onclick = () => {
+  const box = ccEl('ccParts');
+  box.hidden = !box.hidden;
+  if(box.hidden) return;
+  ccEl('ccPartRows').textContent = '';
+  const tokens = els.ccWord.value.match(/\[\w+:[^\]]*\]|[^\s\[\]]+/g) || ['', ''];
+  const types = ccEl('ccPos').value.split('+').map(t => t.trim());
+  tokens.forEach((tok, i) => {
+    const m = tok.match(/^\[(\w+):([^\]]*)\]$/);
+    addPartRow(m ? m[2] : tok, m ? m[1] : types[i] || (i ? 'N' : 'V'));
+  });
+};
+ccEl('ccAddPart').onclick = () => addPartRow('', 'N');
 function fillPosPhonetic(value){
   const m = String(value || '').match(/^<i>\((.*?)\)<\/i>\s*(?:<br>)?\s*([\s\S]*)$/);
   ccEl('ccPos').value = m ? m[1] : '';
@@ -3220,6 +3340,9 @@ async function openEditCardModal(noteId){
     const c = data.cards.find(x => x.noteId === noteId);
     if(!c){ showToast('Không tìm thấy thẻ.'); return; }
     els.ccWord.value = c.word || '';
+    ccEl('ccTopicRow').hidden = false;
+    ccEl('ccTopic').value = c.topic || '';
+    ccEl('ccGroup').value = c.group || '';
     fillPosPhonetic(c.phonetic);
     els.ccMeaning.value = c.meaning || '';
     els.ccDefEn.value = c.defEn || '';
@@ -3240,6 +3363,7 @@ async function openEditCardModal(noteId){
   } else {
     // ===== Thẻ từ .apkg — dùng override =====
     els.ccWord.value = card.word || '';
+    ccEl('ccTopicRow').hidden = true;
     fillPosPhonetic(card.phonetic);
     els.ccMeaning.value = card.meaning || '';
     els.ccDefEn.value = card.contextEn || '';
@@ -3310,7 +3434,7 @@ async function publishEdit(){
     if(sourceKey.startsWith('shared::extra')){
       const data = await ghJson('extra.json', head, { cards: [] });
       const c = data.cards.find(x => x.id === noteId);
-      if(!c) throw new Error('Thẻ này đã bị xóa');
+      if(!c) throw new Error(noteId.toString().startsWith('kt_') ? 'Thẻ này sửa ở trang mind map' : 'Thẻ này đã bị xóa');
       Object.assign(c, { word, meaning, pos: ccEl('ccPos').value.trim(), phonetic: ccEl('ccPhonetic').value.trim(),
         defEn: view.contextEn, exampleEn: view.exampleEn }, media);
       if(dictRaw) c.dictRaw = dictRaw;
@@ -3458,14 +3582,16 @@ async function saveCustomCardFromForm(){
     savedCard = card;
   }
 
+  savedCard.topic = ccEl('ccTopic').value.trim().replace(/::/g, ' ');
+  savedCard.group = ccEl('ccGroup').value;
   await saveCustomCardsData(data);
   closeCreateCardModal();
   await refreshLibrary();
 
   if(state.customLib){
-    const deckId = CUSTOM_LIB_SOURCE_KEY + '|' + CUSTOM_DECK_ID;
-    const node = findNodeById(state.library.decksTree, deckId);
-    if(node && node.noteIds.length){
+    const find = nodes => { for(const n of nodes){ const hit = n.noteIds.includes(savedCard.noteId) && n.id ? n : find(n.children); if(hit) return hit; } };
+    const node = find(state.library.decksTree);
+    if(node){
       openDeck(node);
       const idx = node.noteIds.indexOf(savedCard.noteId);
       if(idx >= 0){ state.index = idx; renderCard(); }
@@ -3750,6 +3876,16 @@ async function loadExtraCards(){
   try{
     const lists = await Promise.all(['extra.json','colloc.json'].map(f => fetch(f, { cache:'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))));
     const cards = lists.flatMap(d => d.cards || []);
+    const mind = await fetch('knowledge.json', { cache:'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const walk = (node, path) => {
+      (node.cards || []).forEach(c => cards.push({ ...c, deck: path.join('::') }));
+      (node.kids || []).forEach(k => walk(k, [...path, (k.text || 'Ý chưa đặt tên').replace(/::/g, ' ')]));
+    };
+    (mind.topics || []).filter(t => !t.x && t.map).forEach(t => {
+      const root = ['Kiến thức nền', (t.name || 'Chưa đặt tên').replace(/::/g, ' ')];
+      walk({ cards: t.cards }, root);
+      ['p','c','e','s'].forEach((k, i) => walk({ kids: t.map[k] }, [...root, GROUP_ORDER.filter(g => g !== 'Kiến thức nền')[i]]));
+    });
     if(!cards.length) return;
     const media = new Map();
     const groups = new Map();
@@ -3810,100 +3946,6 @@ tryResume().then(() => Promise.all([loadSharedDeck().then(loadSharedEdits), load
 
 })();
 </script>
-<style>
-#kt{position:fixed;inset:0;z-index:60;overflow-y:auto;background:var(--bg-1);padding:1.5rem 1rem 4rem;font-family:var(--serif);font-size:1.1rem}
-#kt[hidden]{display:none}
-#kt .in{max-width:620px;margin:auto;display:grid;gap:1.1rem}
-#kt input,#kt textarea,#kt select,#kt button{font:inherit;color:var(--ink)}
-#kt input,#kt textarea,#kt select{width:100%;background:var(--bg-2);border:1px solid var(--panel-border);border-radius:var(--radius-s);padding:.5rem .75rem}
-#kt label,#kt summary,#kt h2{color:var(--gold);font-weight:500;font-size:1.15rem}
-#kt .bar{display:flex;gap:1.2rem;flex-wrap:wrap}#kt .bar button{color:var(--gold-bright)}
-#kt .term{display:grid;grid-template-columns:1fr 2fr;gap:.5rem;align-items:start}
-#kt .read p{white-space:pre-wrap;margin:.4rem 0 0}
-</style>
-<div id="kt" hidden role="dialog" aria-label="Kiến thức nền"><div class="in">
-<div class="bar"><button type="button" id="ktClose">← Về trang học</button><button type="button" id="ktNew">+ Chủ đề mới</button><button type="button" id="ktMode"></button><button type="button" id="ktDel">Xóa chủ đề</button></div>
-<input id="ktToken" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="GitHub token (để lưu cho mọi máy)" aria-label="GitHub token">
-<div class="bar"><button type="button" id="ktSync">Lưu cho mọi máy</button><span id="ktMsg" role="status"></span></div>
-<select id="ktPick" aria-label="Chọn chủ đề"></select>
-<div id="ktBody" class="in"></div>
-</div></div>
-<script>
-(function(){
-const $=id=>document.getElementById(id), F=[['p','Phenomenon: hiện tượng gì?'],['c','Causes: vì sao?'],['e','Effects: dẫn đến gì?'],['s','Solutions: giải quyết thế nào?']];
-let list=[], cur=null, read=false;
-try{list=JSON.parse(localStorage.getItem('btv:kt'))||[]}catch(e){}
-const save=()=>{try{localStorage.setItem('btv:kt',JSON.stringify(list))}catch(e){alert('Trình duyệt không lưu được. Hãy chép nội dung ra nơi khác.')}};
-const el=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
-function field(o,k,tag,hint){const n=el(tag,{value:o[k]||'',placeholder:hint});n.setAttribute('aria-label',hint);if(tag==='textarea')n.rows=3;n.oninput=()=>{o[k]=n.value;touch();if(k==='name')$('ktPick').selectedOptions[0].text=n.value||'Chưa đặt tên'};return n}
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const say=m=>{$('ktMsg').textContent=m};
-const filled=t=>t.name||t.p||t.c||t.e||t.s||(t.terms||[]).some(x=>x&&(x.w||x.d));
-function touch(){cur.u=Date.now();save();say('Có thay đổi chưa đăng')}
-// gộp theo từng chủ đề: bản sửa sau cùng được giữ
-function merge(remote){
-  const m=new Map(list.filter(t=>t.x||filled(t)).map(t=>[t.id,t]));
-  remote.forEach(r=>{const l=m.get(r.id);if(!l||(r.u||0)>(l.u||0))m.set(r.id,r)});
-  list=[...m.values()];save();
-}
-list.forEach(t=>{if(!t.id){t.id=uid();t.u=Date.now()}t.terms=t.terms||[]});
-async function gh(path,body,method){
-  const r=await fetch('https://api.github.com/repos/hthtien28tvh-ops/vocab-horizon'+path,{method:method||(body?'POST':'GET'),cache:'no-store',
-    headers:{Authorization:'Bearer '+$('ktToken').value.trim(),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
-  if(!r.ok){const e=new Error('GitHub báo lỗi '+r.status);e.status=r.status;throw e}
-  return r.json();
-}
-async function pull(){
-  try{const r=await fetch('knowledge.json',{cache:'no-store'});if(r.ok){merge((await r.json()).topics||[]);if(!$('kt').hidden&&!$('ktBody').contains(document.activeElement))draw()}}catch(e){}
-}
-async function publish(){
-  const token=$('ktToken').value.trim();
-  if(!token){$('ktToken').focus();say('Dán GitHub token trước.');return}
-  $('ktSync').disabled=true;say('Đang lưu…');
-  try{
-    try{sessionStorage.setItem('gh',token)}catch(e){}
-    const head=(await gh('/git/ref/heads/main')).object.sha;
-    try{const f=await gh('/contents/knowledge.json?ref='+head);
-      merge(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))).topics||[]);
-    }catch(e){if(e.status!==404)throw e}
-    const base=(await gh('/git/commits/'+head)).tree.sha;
-    const tree=await gh('/git/trees',{base_tree:base,tree:[{path:'knowledge.json',mode:'100644',type:'blob',content:JSON.stringify({topics:list.filter(t=>t.x||filled(t))})}]});
-    const c=await gh('/git/commits',{message:'Lưu kiến thức nền',tree:tree.sha,parents:[head]});
-    await gh('/git/refs/heads/main',{sha:c.sha},'PATCH');
-    draw();say('✓ Đã lưu. Máy khác thấy sau vài phút.');
-  }catch(e){say('Chưa lưu được: '+e.message)}
-  $('ktSync').disabled=false;
-}
-function draw(){
-  let live=list.filter(t=>!t.x);
-  if(!live.length){const t={id:uid(),u:0,name:'',terms:[]};list.push(t);live=[t]}
-  if(!live.includes(cur))cur=live.find(t=>cur&&t.id===cur.id)||live[0];
-  const t=cur;
-  $('ktPick').replaceChildren(...live.map(x=>new Option(x.name||'Chưa đặt tên',x.id,false,x===cur)));
-  $('ktMode').textContent=read?'Sửa nội dung':'Tự ôn';
-  const b=$('ktBody');b.replaceChildren();b.classList.toggle('read',read);
-  if(read){
-    F.forEach(([k,q])=>b.append(el('details',{},el('summary',{textContent:q}),el('p',{textContent:t[k]||'Chưa nhập'}))));
-    b.append(el('h2',{textContent:'Thuật ngữ'}));
-    t.terms.filter(x=>x.w).forEach(x=>b.append(el('details',{},el('summary',{textContent:x.w}),el('p',{textContent:x.d||'Chưa nhập'}))));
-    return;
-  }
-  b.append(el('label',{},'Chủ đề',field(t,'name','input','Tên chủ đề')));
-  F.forEach(([k,q])=>b.append(el('label',{},q,field(t,k,'textarea','Viết theo cách hiểu của bạn'))));
-  b.append(el('h2',{textContent:'4–5 thuật ngữ'}));
-  for(let n=0;n<5;n++){const x=t.terms[n]||(t.terms[n]={});b.append(el('div',{className:'term'},field(x,'w','input','Thuật ngữ '+(n+1)),field(x,'d','textarea','Giải thích')))}
-}
-$('ktOpen').onclick=()=>{$('kt').hidden=false;try{$('ktToken').value=sessionStorage.getItem('gh')||''}catch(e){}draw();pull()};
-$('ktSync').onclick=publish;
-$('ktClose').onclick=()=>{$('kt').hidden=true};
-$('ktNew').onclick=()=>{cur={id:uid(),u:Date.now(),name:'',terms:[]};list.push(cur);read=false;save();draw()};
-$('ktMode').onclick=()=>{read=!read;draw()};
-$('ktPick').onchange=e=>{cur=list.find(t=>t.id===e.target.value);draw()};
-let armed=0;
-$('ktDel').onclick=e=>{const b=e.target;if(!armed){b.textContent='Bấm lần nữa để xóa';armed=setTimeout(()=>{armed=0;b.textContent='Xóa chủ đề'},3000);return}clearTimeout(armed);armed=0;b.textContent='Xóa chủ đề';cur.x=1;touch();cur=null;draw();say('Đã xóa. Bấm Lưu cho mọi máy để xóa ở máy khác.')};
-// phím gõ trong form không được lật thẻ phía sau
-['keydown','keyup'].forEach(v=>$('kt').addEventListener(v,e=>e.stopPropagation()));
-})();
-</script>
+<script>document.getElementById('ktOpen').onclick=()=>{document.getElementById('tabMap').click()};</script>
 </body>
 </html>
